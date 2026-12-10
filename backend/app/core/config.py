@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     # Storage directory for uploaded learning resources
     upload_dir: str = "./uploads"
 
+    # Connection pooling & scaling controls (Supavisor / Postgres)
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
+    db_pool_recycle: int = 1800
+    db_statement_timeout_ms: int = 10000
+    rate_limit_rpm: int = 240
+
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

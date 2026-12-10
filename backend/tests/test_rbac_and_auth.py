@@ -6,6 +6,54 @@ def test_health_check(client: TestClient) -> None:
     assert res.status_code == 200
     assert res.json()["institute"] == "Eskolaria Academy"
 
+    live = client.get("/health/live")
+    assert live.status_code == 200
+    assert live.json()["status"] == "ok"
+
+    ready = client.get("/health/ready")
+    assert ready.status_code == 200
+    assert ready.json()["database"] == "connected"
+
+
+def test_supavisor_pooler_detection() -> None:
+    from app.db.session import _is_supavisor_transaction_pooler
+
+    assert _is_supavisor_transaction_pooler(
+        "postgresql+psycopg://postgres:pw@aws-0-ap.pooler.supabase.com:6543/postgres"
+    )
+    assert _is_supavisor_transaction_pooler(
+        "postgresql://postgres:pw@db.example.co:5432/postgres?pgbouncer=true"
+    )
+    assert not _is_supavisor_transaction_pooler(
+        "postgresql+psycopg://postgres:pw@db.example.co:5432/postgres"
+    )
+
+
+def test_user_metadata_cannot_escalate_role(client: TestClient) -> None:
+    import jwt
+
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    secret = settings.supabase_jwt_secret or settings.jwt_secret
+    # User injects role='admin' in editable user_metadata, without app_metadata
+    forged_claim_token = str(
+        jwt.encode(
+            {
+                "sub": "88888888-8888-8888-8888-888888888801",
+                "email": "spoof@eskolaria.edu",
+                "user_metadata": {"role": "admin", "full_name": "Spoof Attempt"},
+            },
+            secret,
+            algorithm="HS256",
+        )
+    )
+    headers = {"Authorization": f"Bearer {forged_claim_token}"}
+    me = client.get("/api/v1/auth/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["role"] == "student"
+    assert client.get("/api/v1/activity-logs", headers=headers).status_code == 403
+
 
 def test_unauthenticated_rejected(client: TestClient) -> None:
     assert client.get("/api/v1/batches").status_code == 401

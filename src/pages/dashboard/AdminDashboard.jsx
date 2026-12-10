@@ -185,14 +185,55 @@ const AdminDashboard = () => {
     (profile?.first_name ? `${profile.first_name} ${profile.last_name || ''}`.trim() : null) ||
     'Admin'
 
-  /* ── Query live operations data directly from Supabase ── */
+  /* ── Query live operations data directly from Supabase (RPC first, bounded fallback) ── */
   const { data: sbSnapshot, refetch: refetchSnapshot } = useAppQuery('admin-supabase-snapshot', async () => {
     try {
+      // Single-roundtrip server-side SQL aggregation if RPC is deployed
+      const rpcRes = await supabase.rpc('get_admin_dashboard_snapshot', { p_threshold: 75 })
+      if (!rpcRes.error && rpcRes.data?.ready) {
+        const snap = rpcRes.data
+        const mappedLectures = (snap.lectures || []).map((l) => ({
+          id: l.id,
+          batchName: l.batch_name || 'Cohort',
+          subject: l.title || l.batch_subject || 'Lecture',
+          time: l.start_time ? `${l.start_time}${l.end_time ? ` – ${l.end_time}` : ''}` : 'Scheduled',
+          teacher: 'Faculty',
+          room: l.room || 'Lecture Hall',
+          status:
+            l.status === 'finished' || l.status === 'completed'
+              ? 'Finished'
+              : l.status === 'in_progress' || l.status === 'ongoing'
+                ? 'In Progress'
+                : 'Scheduled',
+        }))
+        const mappedLogs = (snap.recent_activity || []).map((item) => ({
+          id: item.id,
+          type: item.action_type || 'attendance',
+          title: (item.action_type || 'Activity').replace(/_/g, ' '),
+          description: item.description,
+          time: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Recent',
+          icon: item.action_type === 'resource_uploaded' ? BookOpen : item.action_type === 'parent_call_logged' ? Phone : ClipboardCheck,
+          color: item.action_type === 'parent_call_logged' ? 'fuchsia' : 'emerald',
+        }))
+        return {
+          lectures: mappedLectures.length ? mappedLectures : null,
+          watchlist: (snap.watchlist || []).slice(0, 6),
+          attendanceRate: snap.attendance_rate ?? null,
+          completedSessions: snap.completed_today ?? 0,
+          totalSessions: (snap.lectures || []).length,
+          recentActivity: mappedLogs.length ? mappedLogs : null,
+          totalStudents: snap.total_students ?? 0,
+          activeBatches: snap.active_batches ?? 0,
+        }
+      }
+
+      // Bounded 90-day windowed fallback (prevents unbounded full-table scans)
+      const since90d = new Date(Date.now() - 90 * 86400_000).toISOString().split('T')[0]
       const [studentsRes, batchesRes, lecturesRes, attendanceRes, materialsRes] = await Promise.all([
-        supabase.from('students').select('id, name, phone, email, parent_name, parent_phone, created_at').limit(100),
-        supabase.from('batches').select('id, name, subject, created_at').limit(20),
+        supabase.from('students').select('id, profile_id, name, phone, email, parent_name, parent_phone, created_at').limit(200),
+        supabase.from('batches').select('id, name, subject, created_at').limit(50),
         supabase.from('lecture_sessions').select('id, title, batch_id, status, scheduled_at, start_time, end_time, batches(name, subject)').order('id', { ascending: false }).limit(8),
-        supabase.from('attendance').select('id, student_id, batch_id, status, date, created_at, students(name)'),
+        supabase.from('attendance').select('id, student_id, batch_id, status, date, created_at, students(name)').gte('date', since90d).order('date', { ascending: false }).limit(500),
         supabase.from('materials').select('id, title, created_at').order('created_at', { ascending: false }).limit(4),
       ])
 

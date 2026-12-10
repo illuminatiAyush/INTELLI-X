@@ -2,6 +2,7 @@ from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app.core.deps import CurrentUser, get_current_user
@@ -123,67 +124,69 @@ def get_analytics_summary(
         .count()
     )
 
-    all_records = (
-        db.query(AttendanceRecord)
+    attended_expr = func.sum(
+        case((AttendanceRecord.status.in_(["present", "late"]), 1), else_=0)
+    )
+    total_expr = func.count(AttendanceRecord.id)
+
+    batch_stats_rows = (
+        db.query(
+            AttendanceRecord.batch_id,
+            total_expr.label("total"),
+            attended_expr.label("attended"),
+        )
         .filter(
             AttendanceRecord.institute_id == user.institute_id,
             AttendanceRecord.batch_id.in_(batch_ids or ["__none__"]),
         )
+        .group_by(AttendanceRecord.batch_id)
         .all()
     )
-    overall_rate = (
-        round(
-            (sum(1 for r in all_records if r.status in {"present", "late"}) / len(all_records))
-            * 100.0,
-            1,
-        )
-        if all_records
-        else 0.0
-    )
+    batch_stat_map = {
+        bid: (int(total or 0), int(att or 0))
+        for bid, total, att in batch_stats_rows
+    }
+    grand_total = sum(v[0] for v in batch_stat_map.values())
+    grand_attended = sum(v[1] for v in batch_stat_map.values())
+    overall_rate = round((grand_attended / grand_total) * 100.0, 1) if grand_total else 0.0
 
-    today_records = [r for r in all_records if r.lecture_id in today_lec_ids]
-    today_rate = (
-        round(
-            (
-                sum(1 for r in today_records if r.status in {"present", "late"})
-                / len(today_records)
-            )
-            * 100.0,
-            1,
+    today_row = (
+        db.query(total_expr, attended_expr)
+        .filter(
+            AttendanceRecord.institute_id == user.institute_id,
+            AttendanceRecord.lecture_id.in_(today_lec_ids or ["__none__"]),
         )
-        if today_records
-        else overall_rate
+        .first()
     )
+    today_total = int(today_row[0] or 0) if today_row else 0
+    today_att = int(today_row[1] or 0) if today_row else 0
+    today_rate = round((today_att / today_total) * 100.0, 1) if today_total else overall_rate
 
     breakdown = []
-    low_students: set[str] = set()
     for b in active_batches:
-        b_recs = [r for r in all_records if r.batch_id == b.id]
-        b_rate = (
-            round(
-                (sum(1 for r in b_recs if r.status in {"present", "late"}) / len(b_recs))
-                * 100.0,
-                1,
-            )
-            if b_recs
-            else 0.0
-        )
+        b_total, b_att = batch_stat_map.get(b.id, (0, 0))
+        b_rate = round((b_att / b_total) * 100.0, 1) if b_total else 0.0
         breakdown.append(
             {
                 "batch_id": b.id,
                 "batch_name": b.name,
                 "subject": b.subject,
                 "attendance_rate": b_rate,
-                "sessions": len(b_recs),
+                "sessions": b_total,
             }
         )
-        by_student: dict[str, list[AttendanceRecord]] = {}
-        for r in b_recs:
-            by_student.setdefault(r.student_id, []).append(r)
-        for sid, s_recs in by_student.items():
-            s_rate = (sum(1 for r in s_recs if r.status in {"present", "late"}) / len(s_recs)) * 100
-            if s_rate < 75.0:
-                low_students.add(sid)
+
+    low_rows = (
+        db.query(AttendanceRecord.student_id)
+        .filter(
+            AttendanceRecord.institute_id == user.institute_id,
+            AttendanceRecord.batch_id.in_(batch_ids or ["__none__"]),
+        )
+        .group_by(AttendanceRecord.batch_id, AttendanceRecord.student_id)
+        .having((attended_expr * 100.0 / total_expr) < 75.0)
+        .all()
+    )
+    low_students = {row[0] for row in low_rows}
 
     return AnalyticsSummaryOut(
         total_students=total_students,

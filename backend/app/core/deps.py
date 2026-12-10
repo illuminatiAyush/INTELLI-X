@@ -50,15 +50,8 @@ def get_current_user(
     if not profile:
         app_meta = payload.get("app_metadata") or {}
         meta = payload.get("user_metadata") or {}
-        role = str(
-            payload.get("user_role")
-            or app_meta.get("role")
-            or meta.get("role")
-            or payload.get("role")
-            or "student"
-        ).lower()
-        if role == "authenticated":
-            role = str(app_meta.get("role") or meta.get("role") or "student").lower()
+        # Authorization claims must only come from server-controlled app_metadata.
+        role = str(app_meta.get("role") or "student").lower()
         if role == "master_admin":
             role = "admin"
         if role not in ALLOWED_V1_ROLES:
@@ -67,14 +60,9 @@ def get_current_user(
                 detail="Unsupported role for IntelliX V1",
             )
         email = str(payload.get("email") or f"{user_id}@eskolaria.edu")
-        full_name = str(
-            payload.get("full_name") or meta.get("full_name") or email.split("@")[0]
-        )
+        full_name = str(meta.get("full_name") or email.split("@")[0])
         institute_id = str(
-            payload.get("institute_id")
-            or app_meta.get("institute_id")
-            or meta.get("institute_id")
-            or settings.default_institute_id
+            app_meta.get("institute_id") or settings.default_institute_id
         )
         profile = Profile(
             id=user_id,

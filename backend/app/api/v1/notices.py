@@ -55,7 +55,31 @@ def list_notices(
         )
 
     notices = query.order_by(Notice.is_pinned.desc(), Notice.created_at.desc()).all()
-    return [_to_notice_out(db, n) for n in notices]
+    batch_ids = list({n.batch_id for n in notices if n.batch_id})
+    batch_name_map = (
+        {
+            b.id: b.name
+            for b in db.query(Batch.id, Batch.name).filter(Batch.id.in_(batch_ids)).all()
+        }
+        if batch_ids
+        else {}
+    )
+    return [
+        NoticeOut(
+            id=n.id,
+            batch_id=n.batch_id,
+            batch_name=(
+                batch_name_map.get(n.batch_id, "All Batches") if n.batch_id else "All Batches"
+            ),
+            title=n.title,
+            content=n.content,
+            is_urgent=n.is_urgent,
+            is_pinned=n.is_pinned,
+            author_name=n.author_name,
+            created_at=n.created_at,
+        )
+        for n in notices
+    ]
 
 
 @router.post("", response_model=NoticeOut, status_code=status.HTTP_201_CREATED)

@@ -2,7 +2,8 @@ import secrets
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.deps import CurrentUser, get_current_user, require_admin
 from app.db.models import Batch, BatchStudent, Student, Teacher
@@ -101,8 +102,40 @@ def list_batches(
             return []
         query = query.filter(Batch.id.in_(enr_ids))
 
-    batches = query.order_by(Batch.created_at.desc()).all()
-    return [_to_batch_out(db, b) for b in batches]
+    batches = (
+        query.options(joinedload(Batch.teacher))
+        .order_by(Batch.created_at.desc())
+        .all()
+    )
+    if not batches:
+        return []
+
+    batch_ids = [b.id for b in batches]
+    counts_rows = (
+        db.query(BatchStudent.batch_id, func.count(BatchStudent.id))
+        .filter(BatchStudent.batch_id.in_(batch_ids))
+        .group_by(BatchStudent.batch_id)
+        .all()
+    )
+    count_map = {bid: int(cnt) for bid, cnt in counts_rows}
+    return [
+        BatchOut(
+            id=b.id,
+            institute_id=b.institute_id,
+            name=b.name,
+            subject=b.subject,
+            teacher_id=b.teacher_id,
+            teacher_profile_id=b.teacher_profile_id,
+            teacher_name=b.teacher.name if b.teacher else None,
+            join_code=b.join_code,
+            max_uses=b.max_uses,
+            is_archived=b.is_archived,
+            archived_at=b.archived_at,
+            student_count=count_map.get(b.id, 0),
+            created_at=b.created_at,
+        )
+        for b in batches
+    ]
 
 
 @router.post("", response_model=BatchOut, status_code=status.HTTP_201_CREATED)

@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app.core.deps import CurrentUser, get_current_user, require_teacher_or_admin
@@ -74,10 +75,15 @@ def get_lecture_attendance(
         )
 
     records = query.all()
-    student_map = {
-        s.id: s.name
-        for s in db.query(Student).filter(Student.institute_id == user.institute_id).all()
-    }
+    student_ids = list({r.student_id for r in records})
+    student_map = (
+        {
+            s.id: s.name
+            for s in db.query(Student.id, Student.name).filter(Student.id.in_(student_ids)).all()
+        }
+        if student_ids
+        else {}
+    )
     return [
         AttendanceRecordOut(
             id=r.id,
@@ -299,10 +305,15 @@ def get_lecture_attendance_history(
         .order_by(AttendanceAuditEntry.edited_at.desc())
         .all()
     )
-    student_map = {
-        s.id: s.name
-        for s in db.query(Student).filter(Student.institute_id == user.institute_id).all()
-    }
+    student_ids = list({e.student_id for e in entries})
+    student_map = (
+        {
+            s.id: s.name
+            for s in db.query(Student.id, Student.name).filter(Student.id.in_(student_ids)).all()
+        }
+        if student_ids
+        else {}
+    )
     return [
         AttendanceAuditOut(
             id=entry.id,
@@ -357,59 +368,72 @@ def get_low_attendance_watchlist(
     user: CurrentUser = Depends(require_teacher_or_admin),
     db: Session = Depends(get_db),
 ) -> list[LowAttendanceStudentOut]:
-    """Identify students whose attendance falls below threshold (default 75%)."""
-    batch_query = db.query(Batch).filter(
-        Batch.institute_id == user.institute_id, Batch.is_archived.is_(False)
+    """Identify students whose attendance falls below threshold using single SQL GROUP BY."""
+    attended_expr = func.sum(
+        case((AttendanceRecord.status.in_(["present", "late"]), 1), else_=0)
+    )
+    total_expr = func.count(AttendanceRecord.id)
+
+    query = (
+        db.query(
+            Student.id,
+            Student.name,
+            Student.parent_name,
+            Student.parent_phone,
+            Batch.id,
+            Batch.name,
+            total_expr.label("total_sessions"),
+            attended_expr.label("attended_sessions"),
+        )
+        .join(BatchStudent, BatchStudent.student_id == Student.id)
+        .join(Batch, Batch.id == BatchStudent.batch_id)
+        .join(
+            AttendanceRecord,
+            (AttendanceRecord.batch_id == Batch.id) & (AttendanceRecord.student_id == Student.id),
+        )
+        .filter(Batch.institute_id == user.institute_id, Batch.is_archived.is_(False))
     )
     if user.role == "teacher":
-        batch_query = batch_query.filter(
+        query = query.filter(
             (Batch.teacher_profile_id == user.id)
             | (Batch.teacher_id == (user.teacher_id or ""))
         )
-    batches = batch_query.all()
-    batch_map = {b.id: b for b in batches}
-    if not batch_map:
-        return []
 
-    enrollments = (
-        db.query(BatchStudent)
-        .filter(BatchStudent.batch_id.in_(list(batch_map.keys())))
+    rows = (
+        query.group_by(
+            Student.id,
+            Student.name,
+            Student.parent_name,
+            Student.parent_phone,
+            Batch.id,
+            Batch.name,
+        )
+        .having(total_expr > 0)
         .all()
     )
-    watchlist: list[LowAttendanceStudentOut] = []
 
-    for enr in enrollments:
-        records = (
-            db.query(AttendanceRecord)
-            .filter(
-                AttendanceRecord.batch_id == enr.batch_id,
-                AttendanceRecord.student_id == enr.student_id,
-            )
-            .all()
-        )
-        if not records:
+    watchlist: list[LowAttendanceStudentOut] = []
+    for stu_id, stu_name, p_name, p_phone, batch_id, batch_name, total, attended in rows:
+        total_i = int(total or 0)
+        attended_i = int(attended or 0)
+        if total_i == 0:
             continue
-        total = len(records)
-        attended = sum(1 for r in records if r.status in {"present", "late"})
-        rate = round((attended / total) * 100.0, 1)
+        rate = round((attended_i / total_i) * 100.0, 1)
         if rate < threshold:
-            stu = db.query(Student).filter(Student.id == enr.student_id).first()
-            batch = batch_map[enr.batch_id]
-            if stu:
-                watchlist.append(
-                    LowAttendanceStudentOut(
-                        student_id=stu.id,
-                        student_name=stu.name,
-                        batch_id=batch.id,
-                        batch_name=batch.name,
-                        attendance_rate=rate,
-                        total_sessions=total,
-                        attended_sessions=attended,
-                        missed_sessions=total - attended,
-                        parent_name=stu.parent_name,
-                        parent_phone=stu.parent_phone,
-                    )
+            watchlist.append(
+                LowAttendanceStudentOut(
+                    student_id=stu_id,
+                    student_name=stu_name,
+                    batch_id=batch_id,
+                    batch_name=batch_name,
+                    attendance_rate=rate,
+                    total_sessions=total_i,
+                    attended_sessions=attended_i,
+                    missed_sessions=total_i - attended_i,
+                    parent_name=p_name,
+                    parent_phone=p_phone,
                 )
+            )
 
     watchlist.sort(key=lambda x: x.attendance_rate)
     return watchlist

@@ -42,10 +42,10 @@ const AnalyticsPage = () => {
         testScores,
         subjects
       ] = await Promise.all([
-        supabase.from('attendance').select('status, batch_id').eq('student_id', resolvedStudentId),
-        supabase.from('results').select('marks, tests!inner(total_marks, batch_id, title)').eq('student_id', resolvedStudentId),
-        supabase.from('results').select('student_id, marks, tests!inner(total_marks)'),
-        supabase.from('batch_students').select('batches(id, name, subject)').eq('student_id', resolvedStudentId),
+        supabase.from('attendance').select('status, batch_id').eq('student_id', resolvedStudentId).limit(500),
+        supabase.from('results').select('marks, tests!inner(total_marks, batch_id, title)').eq('student_id', resolvedStudentId).limit(200),
+        supabase.from('results').select('student_id, marks, tests!inner(total_marks)').limit(500),
+        supabase.from('batch_students').select('batches(id, name, subject)').eq('student_id', resolvedStudentId).limit(50),
         fetchStudentStats(resolvedStudentId),
         fetchTestScores(resolvedStudentId),
         fetchSubjectPerformance(resolvedStudentId)
