@@ -7,49 +7,35 @@ STUDENT1_ID = "44444444-4444-4444-4444-444444444401"
 STUDENT4_ID = "44444444-4444-4444-4444-444444444404"
 
 
-def test_password_login_profile_update_and_change_password(client: TestClient) -> None:
-    # Bad password returns 401
-    bad = client.post(
-        "/api/v1/auth/login",
-        json={"email": "admin@eskolaria.edu", "password": "wrongpassword"},
+def test_supabase_jwt_auth_and_profile_update(
+    client: TestClient,
+    admin_headers: dict[str, str],
+) -> None:
+    # Unauthenticated / forged token returns 401
+    bad = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": "Bearer invalid.jwt.token"},
     )
     assert bad.status_code == 401
 
-    # Valid seeded credentials succeed and include timing/request headers
-    ok = client.post(
-        "/api/v1/auth/login",
-        json={"email": "admin@eskolaria.edu", "password": "eskolaria123"},
-    )
+    # Valid Supabase-format JWT succeeds and includes timing/request headers
+    ok = client.get("/api/v1/auth/me", headers=admin_headers)
     assert ok.status_code == 200
     assert "X-Request-ID" in ok.headers
     assert "X-Process-Time-Ms" in ok.headers
-    token = ok.json()["access_token"]
-    headers = {"Authorization": f"Bearer {token}"}
+    assert ok.json()["role"] == "admin"
 
     # Update profile
     upd = client.patch(
         "/api/v1/auth/me",
         json={"full_name": "Dr. Arvind Kulkarni"},
-        headers=headers,
+        headers=admin_headers,
     )
     assert upd.status_code == 200
     assert upd.json()["full_name"] == "Dr. Arvind Kulkarni"
 
-    # Change password and re-login
-    chg = client.post(
-        "/api/v1/auth/change-password",
-        json={"current_password": "eskolaria123", "new_password": "newpassword456"},
-        headers=headers,
-    )
-    assert chg.status_code == 200
-    relogin = client.post(
-        "/api/v1/auth/login",
-        json={"email": "admin@eskolaria.edu", "password": "newpassword456"},
-    )
-    assert relogin.status_code == 200
 
-
-def test_admin_invite_generation_activate_and_login(
+def test_admin_invite_generation_and_profile_linking(
     client: TestClient,
     admin_headers: dict[str, str],
     teacher1_headers: dict[str, str],
@@ -82,23 +68,33 @@ def test_admin_invite_generation_activate_and_login(
     invites = client.get("/api/v1/auth/invites", headers=admin_headers).json()
     assert any(i["code"] == code for i in invites)
 
-    # Activate and log in with password
+    # Activate Supabase-linked profile with valid JWT matching invite email
+    from app.core.security import create_access_token
+
+    new_user_token = create_access_token(
+        subject="99999999-9999-9999-9999-999999999901",
+        role="student",
+        email="priya.verma@eskolaria.edu",
+        institute_id="11111111-1111-1111-1111-111111111111",
+        full_name="Priya Verma",
+    )
     act = client.post(
-        "/api/v1/auth/activate",
-        json={
-            "invite_code": code,
-            "email": "priya.verma@eskolaria.edu",
-            "password": "secretuser99",
-        },
+        "/api/v1/auth/activate-profile",
+        json={"invite_code": code},
+        headers={"Authorization": f"Bearer {new_user_token}"},
     )
     assert act.status_code == 200
+    assert act.json()["activated"] is True
+    assert act.json()["user"]["role"] == "student"
+    assert act.json()["user"]["student_id"] is not None
 
-    login = client.post(
-        "/api/v1/auth/login",
-        json={"email": "priya.verma@eskolaria.edu", "password": "secretuser99"},
+    me = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {new_user_token}"},
     )
-    assert login.status_code == 200
-    assert login.json()["user"]["role"] == "student"
+    assert me.status_code == 200
+    assert me.json()["role"] == "student"
+    assert me.json()["student_id"] == act.json()["user"]["student_id"]
 
 
 def test_teachers_and_institute_management(

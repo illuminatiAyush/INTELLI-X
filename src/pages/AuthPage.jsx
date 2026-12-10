@@ -19,7 +19,6 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { apiRequest } from '../lib/api'
 import './LandingPage.css'
 
 // ── Interactive ASCII Canvas Background (Matching Landing Page Aesthetic) ──
@@ -198,7 +197,7 @@ const Field = ({ label, error, rightLabel, children }) => (
 
 const AuthPage = () => {
   const { isDark, toggleTheme } = useTheme()
-  const { role, user, establishApiSession } = useAuth()
+  const { role, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -306,26 +305,9 @@ const AuthPage = () => {
       return
     }
     setLoginLoading(true)
-    const email = loginForm.email.trim()
     try {
-      // 1. Try FastAPI V1 authentication (supports seeded Eskolaria & activated accounts)
-      try {
-        const apiRes = await apiRequest('/auth/login', {
-          method: 'POST',
-          body: JSON.stringify({ email, password: loginForm.password }),
-        })
-        if (apiRes?.access_token && apiRes?.user) {
-          establishApiSession(apiRes.access_token, apiRes.user)
-          setLoginSubmitted(true)
-          navigate('/dashboard')
-          return
-        }
-      } catch {
-        // Fallback to Supabase Auth below
-      }
-
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: loginForm.email.trim(),
         password: loginForm.password,
       })
       if (error) {
@@ -391,59 +373,51 @@ const AuthPage = () => {
     const cleanEmail = actForm.email.trim().toLowerCase()
 
     try {
-      // 1. Try FastAPI V1 Invite-Only Activation first
-      try {
-        const apiAct = await apiRequest('/auth/activate', {
-          method: 'POST',
-          body: JSON.stringify({
-            invite_code: cleanCode,
-            email: cleanEmail,
-            password: actForm.password,
-          }),
-        })
-        if (apiAct?.activated && apiAct?.access_token) {
-          establishApiSession(apiAct.access_token, apiAct.user)
-          setActSuccessMsg('Account activated! Establishing Eskolaria workspace session…')
-          setActSubmitted(true)
-          setTimeout(() => navigate('/dashboard'), 1000)
-          return
-        }
-      } catch {
-        // Fallback to Supabase verification flow below
-      }
-
       let instituteId = null
       let batchId = null
       let assignedRole = 'student'
 
-      // Check institute join code RPC
-      const { data: instData } = await supabase
-        .rpc('get_institute_by_code', { code: cleanCode })
+      // Check Supabase invite_codes table / RPC first
+      const { data: inviteData } = await supabase
+        .rpc('verify_invite_code', { p_code: cleanCode, p_email: cleanEmail })
         .maybeSingle()
 
-      if (instData?.id) {
-        instituteId = instData.id
-      } else {
-        // Check batch join code
-        const { data: batchData } = await supabase
-          .from('batches')
-          .select('id, name, institute_id')
-          .eq('join_code', cleanCode)
+      if (inviteData?.institute_id) {
+        instituteId = inviteData.institute_id
+        assignedRole = inviteData.role || 'student'
+        batchId = inviteData.batch_id || null
+      }
+
+      if (!instituteId) {
+        // Check institute join code RPC
+        const { data: instData } = await supabase
+          .rpc('get_institute_by_code', { code: cleanCode })
           .maybeSingle()
 
-        if (batchData?.id) {
-          batchId = batchData.id
-          instituteId = batchData.institute_id
+        if (instData?.id) {
+          instituteId = instData.id
         } else {
-          // Check institutes table directly
-          const { data: instDirect } = await supabase
-            .from('institutes')
-            .select('id, name')
+          // Check batch join code
+          const { data: batchData } = await supabase
+            .from('batches')
+            .select('id, name, institute_id')
             .eq('join_code', cleanCode)
             .maybeSingle()
 
-          if (instDirect?.id) {
-            instituteId = instDirect.id
+          if (batchData?.id) {
+            batchId = batchData.id
+            instituteId = batchData.institute_id
+          } else {
+            // Check institutes table directly
+            const { data: instDirect } = await supabase
+              .from('institutes')
+              .select('id, name')
+              .eq('join_code', cleanCode)
+              .maybeSingle()
+
+            if (instDirect?.id) {
+              instituteId = instDirect.id
+            }
           }
         }
       }

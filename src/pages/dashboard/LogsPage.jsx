@@ -3,7 +3,6 @@ import { FileText, Users, ClipboardCheck, BookOpen, Layers, Phone, Calendar, Act
 import { supabase } from '../../lib/supabase'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { CardSkeleton } from '../../components/ui/Skeletons'
-import { apiRequest } from '../../lib/api'
 
 const FALLBACK_LOGS = [
   {
@@ -43,47 +42,26 @@ const FALLBACK_LOGS = [
 const LogsPage = () => {
   const { data: logsData, loading: logsLoading } = useAppQuery('activity-logs', async () => {
     try {
-      const apiLogs = await apiRequest('/activity-logs?limit=100')
-      if (Array.isArray(apiLogs) && apiLogs.length > 0) {
-        return apiLogs.map((item) => ({
-          id: item.id,
-          type: item.action_type,
-          icon: item.action_type.includes('call')
-            ? Phone
-            : item.action_type.includes('resource')
-            ? BookOpen
-            : item.action_type.includes('lecture')
-            ? Calendar
-            : item.action_type.includes('batch')
-            ? Layers
-            : item.action_type.includes('student')
-            ? Users
-            : ClipboardCheck,
-          color: item.action_type.includes('call')
-            ? 'fuchsia'
-            : item.action_type.includes('resource')
-            ? 'amber'
-            : item.action_type.includes('lecture')
-            ? 'sky'
-            : 'green',
-          description: item.description,
-          actor: `${item.actor_name} (${item.actor_role})`,
-          timestamp: item.created_at,
-        }))
-      }
-    } catch {
-      // Fallback gracefully to Supabase & Eskolaria seed logs
-    }
-
-    try {
-      const [studentsRes, attendanceRes, materialsRes, batchesRes] = await Promise.all([
+      const [studentsRes, attendanceRes, materialsRes, batchesRes, auditRes] = await Promise.all([
         supabase.from('students').select('id, name, created_at').order('created_at', { ascending: false }).limit(10),
         supabase.from('attendance').select('id, date, status, created_at, students(name)').order('created_at', { ascending: false }).limit(10),
         supabase.from('materials').select('id, title, created_at').order('created_at', { ascending: false }).limit(10),
         supabase.from('batches').select('id, name, created_at').order('created_at', { ascending: false }).limit(10),
+        supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(20),
       ])
 
       const combined = []
+      ;(auditRes.data || []).forEach(item => {
+        combined.push({
+          id: `audit-${item.id}`,
+          type: item.action_type,
+          icon: item.action_type?.includes('call') ? Phone : item.action_type?.includes('resource') ? BookOpen : item.action_type?.includes('lecture') ? Calendar : ClipboardCheck,
+          color: item.action_type?.includes('call') ? 'fuchsia' : 'green',
+          description: item.description,
+          actor: item.actor_name,
+          timestamp: item.created_at,
+        })
+      })
       ;(studentsRes.data || []).forEach(s => {
         combined.push({ id: `student-${s.id}`, type: 'student', icon: Users, color: 'neutral', description: `Student "${s.name}" was added`, timestamp: s.created_at })
       })
@@ -139,7 +117,7 @@ const LogsPage = () => {
             Activity Log
           </Motion.h1>
           <p className="text-dashboard-text-secondary text-sm mt-1 font-medium">
-            Traceable institute audit trail across attendance edits, lectures, resources & parent outreach
+            Traceable institute audit trail across Supabase operations
           </p>
         </div>
       </div>

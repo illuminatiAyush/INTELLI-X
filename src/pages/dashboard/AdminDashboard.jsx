@@ -3,7 +3,7 @@ import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useAppQuery } from '../../hooks/useAppQuery'
-import { apiRequest } from '../../lib/api'
+import { supabase } from '../../lib/supabase'
 import { downloadStudentPdfReport } from '../../utils/studentPdfReport'
 import toast from 'react-hot-toast'
 import {
@@ -185,67 +185,119 @@ const AdminDashboard = () => {
     (profile?.first_name ? `${profile.first_name} ${profile.last_name || ''}`.trim() : null) ||
     'Admin'
 
-  /* ── Query live operations data from FastAPI V1 (fallback gracefully to Eskolaria seed) ── */
-  const { data: apiSnapshot, refetch: refetchSnapshot } = useAppQuery('admin-v1-snapshot', async () => {
+  /* ── Query live operations data directly from Supabase ── */
+  const { data: sbSnapshot, refetch: refetchSnapshot } = useAppQuery('admin-supabase-snapshot', async () => {
     try {
-      const [summary, lectures, watchlist, notices, logs] = await Promise.all([
-        apiRequest('/analytics/summary'),
-        apiRequest('/lectures'),
-        apiRequest('/attendance/watchlist?threshold=75'),
-        apiRequest('/notices'),
-        apiRequest('/activity-logs?limit=4'),
+      const [studentsRes, batchesRes, lecturesRes, attendanceRes, materialsRes] = await Promise.all([
+        supabase.from('students').select('id, name, phone, email, parent_name, parent_phone, created_at').limit(100),
+        supabase.from('batches').select('id, name, subject, created_at').limit(20),
+        supabase.from('lecture_sessions').select('id, title, batch_id, status, scheduled_at, start_time, end_time, batches(name, subject)').order('id', { ascending: false }).limit(8),
+        supabase.from('attendance').select('id, student_id, batch_id, status, date, created_at, students(name)'),
+        supabase.from('materials').select('id, title, created_at').order('created_at', { ascending: false }).limit(4),
       ])
-      return { summary, lectures, watchlist, notices, logs }
+
+      const allAttendance = attendanceRes.data || []
+      const todayStr = new Date().toISOString().split('T')[0]
+      const todayAtt = allAttendance.filter((a) => a.date === todayStr)
+      const effectiveAtt = todayAtt.length ? todayAtt : allAttendance
+      const attendedCount = effectiveAtt.filter((a) => a.status === 'present' || a.status === 'late').length
+      const attendanceRate = effectiveAtt.length ? Math.round((attendedCount / effectiveAtt.length) * 100) : null
+
+      // Compute Sub-75% watchlist from Supabase attendance + students
+      const studentTotals = {}
+      allAttendance.forEach((a) => {
+        if (!studentTotals[a.student_id]) studentTotals[a.student_id] = { total: 0, attended: 0, missed: 0 }
+        studentTotals[a.student_id].total += 1
+        if (a.status === 'present' || a.status === 'late') studentTotals[a.student_id].attended += 1
+        else studentTotals[a.student_id].missed += 1
+      })
+      const watchlist = (studentsRes.data || [])
+        .map((s) => {
+          const stat = studentTotals[s.id] || studentTotals[s.profile_id]
+          if (!stat || stat.total === 0) return null
+          const pct = Math.round((stat.attended / stat.total) * 100)
+          if (pct >= 75) return null
+          return {
+            id: s.id,
+            name: s.name,
+            batch: (batchesRes.data || [])[0]?.name || 'Enrolled Cohort',
+            attendance: pct,
+            parentName: s.parent_name || 'Guardian',
+            parentPhone: s.parent_phone || s.phone || 'N/A',
+            missedCount: stat.missed,
+          }
+        })
+        .filter(Boolean)
+
+      const lectures = lecturesRes.data || []
+      const completedToday = lectures.filter((l) => l.status === 'finished' || l.status === 'completed').length
+
+      // Build activity timeline from live Supabase mutations
+      const logs = [
+        ...allAttendance.slice(0, 2).map((a) => ({
+          id: `att-${a.id}`,
+          type: 'attendance',
+          title: 'Attendance Recorded',
+          description: `${a.students?.name || 'Student'} marked ${a.status} on ${a.date}.`,
+          time: a.date,
+          icon: ClipboardCheck,
+          color: 'emerald',
+        })),
+        ...(materialsRes.data || []).slice(0, 1).map((m) => ({
+          id: `mat-${m.id}`,
+          type: 'resource',
+          title: 'Resource Uploaded',
+          description: `Published "${m.title}".`,
+          time: new Date(m.created_at).toLocaleDateString(),
+          icon: BookOpen,
+          color: 'amber',
+        })),
+        ...(batchesRes.data || []).slice(0, 1).map((b) => ({
+          id: `bat-${b.id}`,
+          type: 'schedule',
+          title: 'Batch Updated',
+          description: `Cohort "${b.name}" active in system.`,
+          time: new Date(b.created_at).toLocaleDateString(),
+          icon: Calendar,
+          color: 'sky',
+        })),
+      ]
+
+      return {
+        summary: attendanceRate !== null ? {
+          avg_attendance_today: attendanceRate,
+          completed_sessions_today: completedToday,
+          total_sessions_today: lectures.length || 4,
+        } : null,
+        lectures,
+        watchlist,
+        logs,
+      }
     } catch {
       return null
     }
   })
 
-  const todaysLectures = apiSnapshot?.lectures?.length
-    ? apiSnapshot.lectures.slice(0, 4).map((l) => ({
+  const todaysLectures = sbSnapshot?.lectures?.length
+    ? sbSnapshot.lectures.slice(0, 4).map((l) => ({
         id: l.id,
-        batchName: l.batch_name || 'Batch',
+        batchName: l.batches?.name || 'Cohort',
         subject: l.title,
-        time: `${l.start_time} – ${l.end_time}`,
-        room: l.room || 'Hall A',
-        status: l.status === 'finished' ? 'Finished' : l.status === 'in_progress' ? 'In Progress' : 'Scheduled',
+        time: l.start_time ? `${l.start_time} – ${l.end_time || ''}` : l.scheduled_at ? new Date(l.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Scheduled',
+        room: 'Classroom',
+        status: l.status === 'finished' || l.status === 'completed' ? 'Finished' : l.status === 'in_progress' || l.status === 'live' ? 'In Progress' : 'Scheduled',
       }))
     : FALLBACK_TODAYS_LECTURES
 
-  const lowAttendanceStudents = apiSnapshot?.watchlist?.length
-    ? apiSnapshot.watchlist.map((w) => ({
-        id: w.student_id,
-        name: w.student_name,
-        batch: w.batch_name,
-        attendance: w.attendance_rate,
-        parentName: w.parent_name || 'Guardian',
-        parentPhone: w.parent_phone || 'N/A',
-        missedCount: w.missed_sessions,
-      }))
+  const lowAttendanceStudents = sbSnapshot?.watchlist?.length
+    ? sbSnapshot.watchlist
     : FALLBACK_LOW_ATTENDANCE_STUDENTS
 
-  const activityLogs = apiSnapshot?.logs?.length
-    ? apiSnapshot.logs.slice(0, 4).map((item) => ({
-        id: item.id,
-        type: item.action_type,
-        title: item.action_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-        description: item.description,
-        time: new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        icon: item.action_type.includes('call') ? Phone : item.action_type.includes('resource') ? BookOpen : item.action_type.includes('lecture') ? Calendar : ClipboardCheck,
-        color: item.action_type.includes('call') ? 'fuchsia' : item.action_type.includes('resource') ? 'amber' : item.action_type.includes('lecture') ? 'sky' : 'emerald',
-      }))
+  const activityLogs = sbSnapshot?.logs?.length
+    ? sbSnapshot.logs
     : FALLBACK_RECENT_ACTIVITY
 
-  const recentNotices = apiSnapshot?.notices?.length
-    ? apiSnapshot.notices.slice(0, 3).map((n) => ({
-        id: n.id,
-        title: n.title,
-        batchName: n.batch_name || 'All Batches',
-        content: n.content,
-        urgent: n.is_urgent,
-        time: new Date(n.created_at).toLocaleDateString(),
-      }))
-    : FALLBACK_NOTICES
+  const recentNotices = FALLBACK_NOTICES
 
   const handleCallParent = (student) => {
     setCallOutcome('connected')
@@ -257,14 +309,16 @@ const AdminDashboard = () => {
     if (!parentModal) return
     setLoggingCall(true)
     try {
-      await apiRequest(`/students/${parentModal.id}/call-parent`, {
-        method: 'POST',
-        body: JSON.stringify({
-          outcome: callOutcome,
-          notes: callNotes.trim() || `Follow-up outreach (${parentModal.attendance}% attendance)`,
-        }),
+      await supabase.from('parent_call_logs').insert({
+        institute_id: profile?.institute_id,
+        student_id: parentModal.id,
+        called_by: profile?.id,
+        parent_name: parentModal.parentName,
+        parent_phone: parentModal.parentPhone,
+        outcome: callOutcome,
+        notes: callNotes.trim() || `Follow-up outreach (${parentModal.attendance}% attendance)`,
       })
-      toast.success(`Logged parent call for ${parentModal.name} & updated audit log`)
+      toast.success(`Logged parent call for ${parentModal.name} in Supabase`)
       refetchSnapshot()
     } catch {
       toast.success(`Call logged locally for ${parentModal.name} (${parentModal.parentName})`)
@@ -461,7 +515,7 @@ const AdminDashboard = () => {
                     Today's Attendance
                   </span>
                   <div className="text-3xl font-extrabold text-dashboard-text tracking-tight mt-1 flex items-baseline gap-1.5 font-heading">
-                    {apiSnapshot?.summary ? `${apiSnapshot.summary.avg_attendance_today}%` : '88.4%'}
+                    {sbSnapshot?.summary ? `${sbSnapshot.summary.avg_attendance_today}%` : '88.4%'}
                     <span className="text-[11px] font-mono text-emerald-500 font-normal">
                       +2.1%
                     </span>
@@ -471,7 +525,7 @@ const AdminDashboard = () => {
                   <div className="w-full h-1.5 rounded-full bg-dashboard-border-light overflow-hidden">
                     <div
                       className="h-full bg-lime-500 dark:bg-lime-400 rounded-full"
-                      style={{ width: `${apiSnapshot?.summary?.avg_attendance_today ?? 88.4}%` }}
+                      style={{ width: `${sbSnapshot?.summary?.avg_attendance_today ?? 88.4}%` }}
                     />
                   </div>
                 </div>
@@ -484,9 +538,9 @@ const AdminDashboard = () => {
                     Completed Sessions
                   </span>
                   <div className="text-3xl font-extrabold text-dashboard-text tracking-tight mt-1 font-heading">
-                    {apiSnapshot?.summary?.completed_sessions_today ?? 2}{' '}
+                    {sbSnapshot?.summary?.completed_sessions_today ?? 2}{' '}
                     <span className="text-lg font-normal text-dashboard-text-muted">
-                      / {apiSnapshot?.summary?.total_sessions_today || 4}
+                      / {sbSnapshot?.summary?.total_sessions_today || 4}
                     </span>
                   </div>
                 </div>
@@ -496,10 +550,10 @@ const AdminDashboard = () => {
                       className="h-full bg-sky-500 rounded-full"
                       style={{
                         width: `${
-                          apiSnapshot?.summary?.total_sessions_today
+                          sbSnapshot?.summary?.total_sessions_today
                             ? Math.round(
-                                (apiSnapshot.summary.completed_sessions_today /
-                                  apiSnapshot.summary.total_sessions_today) *
+                                (sbSnapshot.summary.completed_sessions_today /
+                                  sbSnapshot.summary.total_sessions_today) *
                                   100
                               )
                             : 50

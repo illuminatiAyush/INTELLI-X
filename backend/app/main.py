@@ -25,20 +25,11 @@ from app.api.v1 import (
     teachers,
 )
 from app.core.config import get_settings
-from app.db.base import Base
-from app.db.seed import seed_eskolaria_academy
-from app.db.session import SessionLocal, engine
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
-    """Initialize schema and default Eskolaria Academy seed data on startup."""
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        seed_eskolaria_academy(db)
-    finally:
-        db.close()
+    """Supabase-strict FastAPI lifespan (schema/seed live in Supabase migrations)."""
     yield
 
 

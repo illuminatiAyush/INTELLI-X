@@ -5,17 +5,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.deps import CurrentUser, get_current_user, require_admin
-from app.core.security import create_access_token, hash_password, verify_password
 from app.db.models import Batch, BatchStudent, InviteCode, Profile, Student, Teacher
 from app.db.session import get_db
 from app.schemas.common import (
-    ActivateAccountRequest,
-    ActivateAccountResponse,
-    ChangePasswordRequest,
+    ActivateProfileRequest,
+    ActivateProfileResponse,
     InviteCreateRequest,
     InviteOut,
-    LoginRequest,
-    LoginResponse,
     ProfileUpdateRequest,
     UserOut,
 )
@@ -40,7 +36,7 @@ def _to_user_out(db: Session, profile: Profile) -> UserOut:
 
 @router.get("/me", response_model=UserOut)
 def get_me(user: CurrentUser = Depends(get_current_user)) -> UserOut:
-    """Return the authenticated V1 user principal."""
+    """Return the authenticated Supabase user principal."""
     return UserOut(
         id=user.id,
         email=user.email,
@@ -58,7 +54,7 @@ def update_me(
     user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> UserOut:
-    """Update authenticated user's display name or phone."""
+    """Update authenticated user's display name or phone in Supabase Postgres."""
     profile = db.query(Profile).filter(Profile.id == user.id).first()
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
@@ -71,65 +67,6 @@ def update_me(
     db.commit()
     db.refresh(profile)
     return _to_user_out(db, profile)
-
-
-@router.post("/change-password")
-def change_password(
-    payload: ChangePasswordRequest,
-    user: CurrentUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> dict[str, bool]:
-    """Verify current password and update to a new hashed password."""
-    profile = db.query(Profile).filter(Profile.id == user.id).first()
-    if not profile:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
-    if not verify_password(payload.current_password, profile.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Current password is incorrect",
-        )
-
-    profile.password_hash = hash_password(payload.new_password)
-    log_activity(
-        db=db,
-        actor=user,
-        action_type="password_changed",
-        entity_type="profile",
-        entity_id=profile.id,
-        description=f"{profile.full_name} updated account password.",
-    )
-    db.commit()
-    return {"updated": True}
-
-
-@router.post("/login", response_model=LoginResponse)
-def login_with_password(
-    payload: LoginRequest,
-    db: Session = Depends(get_db),
-) -> LoginResponse:
-    """Authenticate an activated institute member with email & password."""
-    email = payload.email.strip().lower()
-    profile = db.query(Profile).filter(Profile.email == email).first()
-    if not profile or not verify_password(payload.password, profile.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password",
-        )
-    if not profile.is_activated:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is pending invite activation",
-        )
-
-    user_out = _to_user_out(db, profile)
-    token = create_access_token(
-        subject=profile.id,
-        role=profile.role,
-        email=profile.email,
-        institute_id=profile.institute_id,
-        full_name=profile.full_name,
-    )
-    return LoginResponse(access_token=token, user=user_out)
 
 
 @router.post("/invites", response_model=InviteOut, status_code=status.HTTP_201_CREATED)
@@ -196,14 +133,15 @@ def list_invite_codes(
     return [InviteOut.model_validate(item) for item in invites]
 
 
-@router.post("/activate", response_model=ActivateAccountResponse)
-def activate_account(
-    payload: ActivateAccountRequest,
+@router.post("/activate-profile", response_model=ActivateProfileResponse)
+def activate_supabase_profile(
+    payload: ActivateProfileRequest,
+    user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> ActivateAccountResponse:
-    """Activate an admin-provisioned account using an invite code and set password."""
+) -> ActivateProfileResponse:
+    """Link an authenticated Supabase Auth user to an admin invite code & institute roster."""
     code = payload.invite_code.strip().upper()
-    email = payload.email.strip().lower()
+    email = user.email.strip().lower()
 
     invite = (
         db.query(InviteCode)
@@ -217,25 +155,17 @@ def activate_account(
     if not invite:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or already used invite code for this email",
+            detail="Invalid or already used invite code for this Supabase account email",
         )
 
-    pw_hash = hash_password(payload.password)
-    profile = db.query(Profile).filter(Profile.email == email).first()
+    profile = db.query(Profile).filter(Profile.id == user.id).first()
     if not profile:
-        profile = Profile(
-            email=email,
-            full_name=invite.full_name,
-            role=invite.role,
-            institute_id=invite.institute_id,
-            password_hash=pw_hash,
-            is_activated=True,
-        )
-        db.add(profile)
-        db.flush()
-    else:
-        profile.password_hash = pw_hash
-        profile.is_activated = True
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+
+    profile.full_name = invite.full_name
+    profile.role = invite.role
+    profile.institute_id = invite.institute_id
+    profile.is_activated = True
 
     teacher_id: str | None = None
     student_id: str | None = None
@@ -303,21 +233,13 @@ def activate_account(
         entity_type="profile",
         entity_id=profile.id,
         description=(
-            f"{profile.full_name} ({profile.role}) activated account via invite code {code}."
+            f"{profile.full_name} ({profile.role}) linked Supabase account via invite code {code}."
         ),
     )
     db.commit()
 
-    token = create_access_token(
-        subject=profile.id,
-        role=profile.role,
-        email=profile.email,
-        institute_id=profile.institute_id,
-        full_name=profile.full_name,
-    )
-    return ActivateAccountResponse(
+    return ActivateProfileResponse(
         activated=True,
-        access_token=token,
         user=UserOut(
             id=profile.id,
             email=profile.email,

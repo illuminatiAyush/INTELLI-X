@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { Bell, Check, Info } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { apiRequest } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import toast from 'react-hot-toast'
 
@@ -16,21 +15,6 @@ const NotificationsMenu = () => {
 
   const fetchNotifications = useCallback(async () => {
     if (!user) return
-    try {
-      const apiList = await apiRequest('/notifications')
-      if (Array.isArray(apiList)) {
-        const normalized = apiList.map((n) => ({ ...n, read: n.is_read }))
-        setNotifications(normalized)
-        setUnreadCount(normalized.filter((n) => !n.read).length)
-        normalized.forEach((notification) => {
-          shownNotificationsRef.current.add(notification.id)
-        })
-        return
-      }
-    } catch {
-      // Fall back to Supabase
-    }
-
     const { data } = await supabase
       .from('notifications')
       .select('*')
@@ -191,15 +175,6 @@ const NotificationsMenu = () => {
   }, [])
 
   const markAsRead = async (id) => {
-    try {
-      await apiRequest(`/notifications/${id}/read`, { method: 'POST' })
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true, is_read: true } : n))
-      setUnreadCount(prev => Math.max(0, prev - 1))
-      shownNotificationsRef.current.delete(id)
-      return
-    } catch {
-      // Fall back to Supabase
-    }
     const { error } = await supabase.from('notifications').update({ read: true }).eq('id', id)
     if (!error) {
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
@@ -210,15 +185,6 @@ const NotificationsMenu = () => {
 
   const markAllAsRead = async () => {
     if (unreadCount === 0) return
-    try {
-      await apiRequest('/notifications/read-all', { method: 'POST' })
-      setNotifications(prev => prev.map(n => ({ ...n, read: true, is_read: true })))
-      setUnreadCount(0)
-      shownNotificationsRef.current.clear()
-      return
-    } catch {
-      // Fall back to Supabase
-    }
     const { error } = await supabase.from('notifications').update({ read: true }).eq('user_id', user.id).eq('read', false)
     if (!error) {
       setNotifications(prev => prev.map(n => ({ ...n, read: true })))

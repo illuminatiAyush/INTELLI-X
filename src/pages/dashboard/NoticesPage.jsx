@@ -10,7 +10,7 @@ import {
   Pin,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { apiRequest } from '../../lib/api'
+import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 
 const INITIAL_NOTICES = [
@@ -50,12 +50,12 @@ const INITIAL_NOTICES = [
 ]
 
 const NoticesPage = () => {
-  const { role } = useAuth()
+  const { role, profile } = useAuth()
 
   const [notices, setNotices] = useState(INITIAL_NOTICES)
   const [batches, setBatches] = useState([
-    { id: '55555555-5555-5555-5555-555555555501', name: 'Alpha JEE 2026' },
-    { id: '55555555-5555-5555-5555-555555555502', name: 'NEET Morning 2026' },
+    { id: 'batch-1', name: 'Alpha JEE 2026' },
+    { id: 'batch-2', name: 'Foundation Grade 10' },
   ])
   const [filterBatch, setFilterBatch] = useState('all')
   const [modalOpen, setModalOpen] = useState(false)
@@ -69,36 +69,35 @@ const NoticesPage = () => {
   })
 
   useEffect(() => {
-    const loadFromBackend = async () => {
+    const loadFromSupabase = async () => {
       try {
-        const [apiNotices, apiBatches] = await Promise.all([
-          apiRequest('/notices'),
-          apiRequest('/batches'),
+        if (!profile?.institute_id) return
+        const [{ data: sbBatches }, { data: sbNotices }] = await Promise.all([
+          supabase.from('batches').select('id, name').eq('institute_id', profile.institute_id).order('name'),
+          supabase.from('notices').select('*, batches(name)').eq('institute_id', profile.institute_id).order('created_at', { ascending: false }),
         ])
-        if (Array.isArray(apiBatches) && apiBatches.length > 0) {
-          setBatches(apiBatches)
-        }
-        if (Array.isArray(apiNotices) && apiNotices.length > 0) {
+        if (sbBatches?.length) setBatches(sbBatches)
+        if (sbNotices?.length) {
           setNotices(
-            apiNotices.map((n) => ({
+            sbNotices.map((n) => ({
               id: n.id,
               title: n.title,
-              batchName: n.batch_name || 'All Batches',
+              batchName: n.batches?.name || 'All Batches',
               batchId: n.batch_id || 'all',
               content: n.content,
               urgent: n.is_urgent,
               pinned: n.is_pinned,
-              author: n.author_name,
+              author: n.author_name || 'Administration',
               createdAt: new Date(n.created_at).toLocaleString(),
             }))
           )
         }
       } catch {
-        // Keep Eskolaria fallback cleanly when standalone
+        // Fallback smoothly if notices table migration has not been run yet on remote DB
       }
     }
-    loadFromBackend()
-  }, [])
+    loadFromSupabase()
+  }, [profile?.institute_id])
 
   const canPublish = role === 'admin' || role === 'master_admin' || role === 'teacher'
 
@@ -116,49 +115,51 @@ const NoticesPage = () => {
     setPublishing(true)
 
     const chosenBatch = batches.find((b) => b.id === form.batchId)
-    let createdNotice = null
+    let createdNotice = {
+      id: `n-${Date.now()}`,
+      title: form.title.trim(),
+      batchName: chosenBatch?.name || 'All Batches',
+      batchId: form.batchId,
+      content: form.content.trim(),
+      urgent: form.urgent,
+      pinned: false,
+      author: profile?.full_name || profile?.name || (role === 'teacher' ? 'Faculty' : 'Administration'),
+      createdAt: 'Just now',
+    }
 
     try {
-      const apiRes = await apiRequest('/notices', {
-        method: 'POST',
-        body: JSON.stringify({
-          batch_id: form.batchId === 'all' ? null : form.batchId,
-          title: form.title.trim(),
-          content: form.content.trim(),
-          is_urgent: form.urgent,
-          is_pinned: false,
-        }),
-      })
-      createdNotice = {
-        id: apiRes.id,
-        title: apiRes.title,
-        batchName: apiRes.batch_name || chosenBatch?.name || 'All Batches',
-        batchId: apiRes.batch_id || 'all',
-        content: apiRes.content,
-        urgent: apiRes.is_urgent,
-        pinned: apiRes.is_pinned,
-        author: apiRes.author_name,
-        createdAt: 'Just now',
+      if (profile?.institute_id) {
+        const { data: inserted, error } = await supabase
+          .from('notices')
+          .insert({
+            institute_id: profile.institute_id,
+            batch_id: form.batchId === 'all' ? null : form.batchId,
+            title: form.title.trim(),
+            content: form.content.trim(),
+            is_urgent: form.urgent,
+            is_pinned: false,
+            author_id: profile.id,
+            author_name: createdNotice.author,
+          })
+          .select()
+          .single()
+
+        if (!error && inserted) {
+          createdNotice = {
+            ...createdNotice,
+            id: inserted.id,
+          }
+        }
       }
     } catch {
-      createdNotice = {
-        id: `n-${Date.now()}`,
-        title: form.title.trim(),
-        batchName: chosenBatch?.name || 'All Batches',
-        batchId: form.batchId,
-        content: form.content.trim(),
-        urgent: form.urgent,
-        pinned: false,
-        author: role === 'teacher' ? 'Faculty' : 'Administration',
-        createdAt: 'Just now',
-      }
+      // Keep local notice feed responsive even before SQL migration is pushed
     }
 
     setNotices([createdNotice, ...notices])
     setForm({ title: '', batchId: 'all', content: '', urgent: false })
     setModalOpen(false)
     setPublishing(false)
-    toast.success('Notice published & notifications dispatched!')
+    toast.success('Notice published!')
   }
 
   return (

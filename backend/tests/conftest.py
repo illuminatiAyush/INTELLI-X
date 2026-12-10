@@ -1,3 +1,4 @@
+import os
 from collections.abc import Generator
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,10 @@ from app.db.seed import (
 )
 from app.db.session import get_db
 from app.main import create_app
+
+os.environ["ENVIRONMENT"] = "test"
+os.environ["SUPABASE_JWT_SECRET"] = "test-supabase-jwt-secret-32-bytes-min"
+get_settings.cache_clear()
 
 
 @pytest.fixture(scope="function")

@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -28,61 +28,65 @@ class CurrentUser:
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    x_dev_user_id: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> CurrentUser:
-    """Resolve authenticated principal from Bearer JWT (or explicit dev header in dev mode)."""
+    """Resolve authenticated principal strictly from a verified Supabase Bearer JWT."""
     settings = get_settings()
-    profile: Profile | None = None
-
-    if credentials and credentials.credentials:
-        payload = decode_bearer_token(credentials.credentials)
-        user_id = str(payload.get("sub") or "")
-        if not user_id:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token missing subject claim",
-            )
-        profile = db.query(Profile).filter(Profile.id == user_id).first()
-        if not profile:
-            meta = payload.get("user_metadata") or {}
-            role = str(payload.get("role") or meta.get("role") or "student")
-            if role == "master_admin":
-                role = "admin"
-            if role not in ALLOWED_V1_ROLES:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Unsupported role for IntelliX V1",
-                )
-            email = str(payload.get("email") or f"{user_id}@eskolaria.edu")
-            full_name = str(
-                payload.get("full_name") or meta.get("full_name") or email.split("@")[0]
-            )
-            institute_id = str(
-                payload.get("institute_id")
-                or meta.get("institute_id")
-                or settings.default_institute_id
-            )
-            profile = Profile(
-                id=user_id,
-                email=email,
-                full_name=full_name,
-                role=role,
-                institute_id=institute_id,
-                is_activated=True,
-            )
-            db.add(profile)
-            db.commit()
-            db.refresh(profile)
-    elif settings.environment == "development" and x_dev_user_id:
-        profile = db.query(Profile).filter(Profile.id == x_dev_user_id).first()
-
-    if not profile:
+    if not credentials or not credentials.credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required",
+            detail="Missing Supabase Bearer authentication token",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    payload = decode_bearer_token(credentials.credentials)
+    user_id = str(payload.get("sub") or "")
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token missing subject claim",
+        )
+    profile = db.query(Profile).filter(Profile.id == user_id).first()
+    if not profile:
+        app_meta = payload.get("app_metadata") or {}
+        meta = payload.get("user_metadata") or {}
+        role = str(
+            payload.get("user_role")
+            or app_meta.get("role")
+            or meta.get("role")
+            or payload.get("role")
+            or "student"
+        ).lower()
+        if role == "authenticated":
+            role = str(app_meta.get("role") or meta.get("role") or "student").lower()
+        if role == "master_admin":
+            role = "admin"
+        if role not in ALLOWED_V1_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Unsupported role for IntelliX V1",
+            )
+        email = str(payload.get("email") or f"{user_id}@eskolaria.edu")
+        full_name = str(
+            payload.get("full_name") or meta.get("full_name") or email.split("@")[0]
+        )
+        institute_id = str(
+            payload.get("institute_id")
+            or app_meta.get("institute_id")
+            or meta.get("institute_id")
+            or settings.default_institute_id
+        )
+        profile = Profile(
+            id=user_id,
+            email=email,
+            full_name=full_name,
+            role=role,
+            institute_id=institute_id,
+            is_activated=True,
+        )
+        db.add(profile)
+        db.commit()
+        db.refresh(profile)
 
     if profile.role not in ALLOWED_V1_ROLES:
         raise HTTPException(

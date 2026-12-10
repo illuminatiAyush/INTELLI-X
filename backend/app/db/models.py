@@ -56,7 +56,6 @@ class Profile(Base):
     institute_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("institutes.id", ondelete="CASCADE"), nullable=False
     )
-    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_activated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(

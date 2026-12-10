@@ -14,37 +14,18 @@ class UserOut(BaseModel):
     student_id: str | None = None
 
 
-class ActivateAccountRequest(BaseModel):
-    invite_code: str = Field(min_length=4, max_length=32)
-    email: str = Field(min_length=3, max_length=255)
-    password: str = Field(min_length=6, max_length=128)
-
-
-class ActivateAccountResponse(BaseModel):
-    activated: bool
-    access_token: str
-    user: UserOut
-
-
-class LoginRequest(BaseModel):
-    email: str = Field(min_length=3, max_length=255)
-    password: str = Field(min_length=6, max_length=128)
-
-
-class LoginResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    user: UserOut
-
-
 class ProfileUpdateRequest(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=200)
     phone: str | None = None
 
 
-class ChangePasswordRequest(BaseModel):
-    current_password: str = Field(min_length=6, max_length=128)
-    new_password: str = Field(min_length=6, max_length=128)
+class ActivateProfileRequest(BaseModel):
+    invite_code: str = Field(min_length=4, max_length=32)
+
+
+class ActivateProfileResponse(BaseModel):
+    activated: bool
+    user: UserOut
 
 
 class InviteCreateRequest(BaseModel):

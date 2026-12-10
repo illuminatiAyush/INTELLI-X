@@ -12,15 +12,17 @@ class Settings(BaseSettings):
     institute_name: str = "Eskolaria Academy"
     default_institute_id: str = "11111111-1111-1111-1111-111111111111"
 
-    # Database: defaults to local SQLite file for zero-friction local dev
-    database_url: str = "sqlite:///./intellix_v1.db"
+    # Database: Supabase Postgres connection string (empty at import time unless configured)
+    database_url: str = ""
 
-    # Auth / JWT
-    jwt_secret: str = "intellix-v1-dev-secret-change-in-production"
-    jwt_algorithm: str = "HS256"
+    # Supabase Auth & Project configuration (strictly Supabase-backed)
     supabase_url: str = ""
+    supabase_anon_key: str = ""
     supabase_jwt_secret: str = ""
     supabase_service_role_key: str = ""
+    jwt_algorithm: str = "HS256"
+    # Test-only JWT fallback secret (used only by automated test suite)
+    jwt_secret: str = "intellix-v1-dev-secret-change-in-production"
 
     # Storage directory for uploaded learning resources
     upload_dir: str = "./uploads"

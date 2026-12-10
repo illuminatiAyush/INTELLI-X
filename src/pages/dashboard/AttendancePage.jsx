@@ -20,7 +20,6 @@ import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton, CardSkeleton } from '../../components/ui/Skeletons'
 import { FALLBACK_ATTENDANCE_SUBJECTS, FALLBACK_BATCHES, FALLBACK_STUDENTS } from '../../demo/dashboardMockData'
 import { downloadStudentPdfReport } from '../../utils/studentPdfReport'
-import { apiRequest } from '../../lib/api'
 
 // ─── Student view: enrolled subjects + date-wise attendance ─────────────────
 const StudentAttendanceView = ({ user, profile }) => {
@@ -389,21 +388,21 @@ const AdminAttendanceView = ({ user, role }) => {
       }))
       await upsertAttendance(records)
 
-      // Sync traceable edit to FastAPI ActivityLog if backend is running
-      if (selectedLecture) {
+      // Record traceable edit entry in Supabase if attendance_audit_logs table is present
+      if (hasExistingAttendance) {
         try {
-          await apiRequest(`/attendance/lectures/${selectedLecture}/mark`, {
-            method: 'POST',
-            body: JSON.stringify({
-              edit_reason: editReason.trim() || undefined,
-              records: students.map((s) => ({
-                student_id: s.id,
-                status: attendance[s.profile_id || s.id] || 'present',
-              })),
-            }),
-          })
+          const auditRows = students.map((s) => ({
+            institute_id: s.institute_id || user?.user_metadata?.institute_id,
+            lecture_id: selectedLecture || null,
+            student_id: s.id,
+            editor_id: user?.id,
+            editor_name: user?.user_metadata?.full_name || user?.email || 'Faculty',
+            new_status: attendance[s.profile_id || s.id] || 'present',
+            reason: editReason.trim(),
+          }))
+          await supabase.from('attendance_audit_logs').insert(auditRows)
         } catch {
-          // Graceful fallback when running standalone frontend
+          // Graceful no-op if audit table migration is pending on remote DB
         }
       }
 

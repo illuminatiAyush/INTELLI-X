@@ -1,6 +1,7 @@
 from collections.abc import Generator
 from typing import Any
 
+from fastapi import HTTPException, status
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -22,12 +23,21 @@ def _make_engine(database_url: str) -> Any:
 
 
 settings = get_settings()
-engine = _make_engine(settings.database_url)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
+engine = _make_engine(settings.database_url) if settings.database_url else None
+SessionLocal = (
+    sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
+    if engine is not None
+    else None
+)
 
 
 def get_db() -> Generator[Session, None, None]:
-    """Yield a transactional SQLAlchemy Session."""
+    """Yield a transactional SQLAlchemy Session connected to Supabase Postgres."""
+    if SessionLocal is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase DATABASE_URL is not configured for FastAPI.",
+        )
     db = SessionLocal()
     try:
         yield db

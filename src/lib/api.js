@@ -4,12 +4,6 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
 
 export async function getApiHeaders(extra = {}) {
   const headers = { ...extra }
-  const localToken = localStorage.getItem('ix_api_token')
-  if (localToken) {
-    headers.Authorization = `Bearer ${localToken}`
-    return headers
-  }
-
   try {
     if (supabase) {
       const { data } = await supabase.auth.getSession()
@@ -19,12 +13,7 @@ export async function getApiHeaders(extra = {}) {
       }
     }
   } catch {
-    // Fallback cleanly if Supabase session is absent
-  }
-
-  const devUserId = localStorage.getItem('ix_dev_user_id')
-  if (devUserId && !headers.Authorization) {
-    headers['X-Dev-User-Id'] = devUserId
+    // No active Supabase session
   }
   return headers
 }

@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Pencil, Trash2, Users, Search, Copy, Link as LinkIcon, CheckCircle, AlertCircle, Play, Trophy, BarChart3, TrendingUp, ChevronLeft, PlusCircle, Layers, ClipboardCheck, Archive, RotateCcw, FileDown } from 'lucide-react'
 import { downloadStudentPdfReport } from '../../utils/studentPdfReport'
-import { apiRequest } from '../../lib/api'
 import Modal from '../../components/ui/Modal'
 import StatsCard from '../../components/ui/StatsCard'
 import { Input, Select } from '../../components/ui/FormField'
@@ -82,13 +81,9 @@ const BatchList = () => {
     setArchivedIds(nextIds)
     localStorage.setItem('ix_archived_batches', JSON.stringify(nextIds))
     try {
-      await apiRequest(`/batches/${batch.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ is_archived: nextArchived }),
-      })
-    } catch {
-      // Fallback to Supabase / local persisted archive state
       await supabase.from('batches').update({ is_archived: nextArchived }).eq('id', batch.id)
+    } catch {
+      // Graceful fallback if is_archived column has not yet been migrated on remote DB
     }
     toast.success(nextArchived ? `Batch "${batch.name}" archived` : `Batch "${batch.name}" restored`)
     fetchData()
