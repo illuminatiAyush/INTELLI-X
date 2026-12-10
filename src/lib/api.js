@@ -4,6 +4,12 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
 
 export async function getApiHeaders(extra = {}) {
   const headers = { ...extra }
+  const localToken = localStorage.getItem('ix_api_token')
+  if (localToken) {
+    headers.Authorization = `Bearer ${localToken}`
+    return headers
+  }
+
   try {
     if (supabase) {
       const { data } = await supabase.auth.getSession()

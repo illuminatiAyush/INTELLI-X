@@ -26,6 +26,89 @@ class ActivateAccountResponse(BaseModel):
     user: UserOut
 
 
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=6, max_length=128)
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+class ProfileUpdateRequest(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=200)
+    phone: str | None = None
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=6, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)
+
+
+class InviteCreateRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    full_name: str = Field(min_length=2, max_length=200)
+    role: Literal["admin", "teacher", "student"]
+    batch_id: str | None = None
+    parent_name: str | None = None
+    parent_phone: str | None = None
+
+
+class InviteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    code: str
+    email: str
+    role: str
+    full_name: str
+    batch_id: str | None = None
+    parent_name: str | None = None
+    parent_phone: str | None = None
+    used_at: datetime | None = None
+    created_at: datetime
+
+
+class TeacherCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    email: str
+    phone: str | None = None
+    specialization: str | None = None
+
+
+class TeacherOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    profile_id: str | None = None
+    name: str
+    email: str
+    phone: str | None = None
+    specialization: str | None = None
+    batch_count: int = 0
+    created_at: datetime
+
+
+class InstituteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    owner_name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    join_code: str
+
+
+class InstituteUpdate(BaseModel):
+    name: str | None = None
+    owner_name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+
+
 class BatchCreate(BaseModel):
     name: str = Field(min_length=2, max_length=200)
     subject: str = Field(min_length=2, max_length=120)
@@ -254,3 +337,29 @@ class AnalyticsSummaryOut(BaseModel):
     overall_attendance_rate: float
     low_attendance_count: int
     batch_breakdown: list[dict[str, Any]]
+
+
+class AttendanceAuditOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    lecture_id: str
+    student_id: str
+    student_name: str | None = None
+    editor_name: str
+    previous_status: str | None = None
+    new_status: str
+    reason: str | None = None
+    edited_at: datetime
+
+
+class DashboardOverviewOut(BaseModel):
+    role: str
+    institute_name: str
+    summary: AnalyticsSummaryOut
+    todays_lectures: list[LectureOut]
+    pending_attendance_lectures: list[LectureOut]
+    low_attendance_watchlist: list[LowAttendanceStudentOut]
+    recent_activity: list[ActivityLogOut]
+    recent_notices: list[NoticeOut]
+    unread_notifications: int

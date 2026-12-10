@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.security import hash_password
 from app.db.models import (
     ActivityLog,
     AttendanceRecord,
@@ -37,6 +38,7 @@ def seed_eskolaria_academy(db: Session) -> None:
         return
 
     settings = get_settings()
+    default_pw_hash = hash_password("eskolaria123")
     inst = Institute(
         id=INSTITUTE_ID,
         name=settings.institute_name,
@@ -56,6 +58,7 @@ def seed_eskolaria_academy(db: Session) -> None:
             phone="+91 98200 11223",
             role="admin",
             institute_id=INSTITUTE_ID,
+            password_hash=default_pw_hash,
             is_activated=True,
         ),
         Profile(
@@ -65,6 +68,7 @@ def seed_eskolaria_academy(db: Session) -> None:
             phone="+91 98201 22334",
             role="teacher",
             institute_id=INSTITUTE_ID,
+            password_hash=default_pw_hash,
             is_activated=True,
         ),
         Profile(
@@ -74,6 +78,7 @@ def seed_eskolaria_academy(db: Session) -> None:
             phone="+91 98202 33445",
             role="teacher",
             institute_id=INSTITUTE_ID,
+            password_hash=default_pw_hash,
             is_activated=True,
         ),
         Profile(
@@ -83,6 +88,7 @@ def seed_eskolaria_academy(db: Session) -> None:
             phone="+91 98201 44520",
             role="student",
             institute_id=INSTITUTE_ID,
+            password_hash=default_pw_hash,
             is_activated=True,
         ),
         Profile(
@@ -92,6 +98,7 @@ def seed_eskolaria_academy(db: Session) -> None:
             phone="+91 97112 88909",
             role="student",
             institute_id=INSTITUTE_ID,
+            password_hash=default_pw_hash,
             is_activated=True,
         ),
         Profile(
@@ -101,6 +108,7 @@ def seed_eskolaria_academy(db: Session) -> None:
             phone="+91 98334 11199",
             role="student",
             institute_id=INSTITUTE_ID,
+            password_hash=default_pw_hash,
             is_activated=True,
         ),
         Profile(
@@ -110,6 +118,7 @@ def seed_eskolaria_academy(db: Session) -> None:
             phone="+91 98111 77654",
             role="student",
             institute_id=INSTITUTE_ID,
+            password_hash=default_pw_hash,
             is_activated=True,
         ),
         Profile(
@@ -119,6 +128,7 @@ def seed_eskolaria_academy(db: Session) -> None:
             phone="+91 98450 22311",
             role="student",
             institute_id=INSTITUTE_ID,
+            password_hash=default_pw_hash,
             is_activated=True,
         ),
     ]

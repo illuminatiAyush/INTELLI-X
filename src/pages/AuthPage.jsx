@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
@@ -19,6 +19,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { apiRequest } from '../lib/api'
 import './LandingPage.css'
 
 // ── Interactive ASCII Canvas Background (Matching Landing Page Aesthetic) ──
@@ -183,21 +184,21 @@ const Field = ({ label, error, rightLabel, children }) => (
     </div>
     {children}
     {error && (
-      <motion.p
+      <Motion.p
         initial={{ opacity: 0, y: -4 }}
         animate={{ opacity: 1, y: 0 }}
         className="text-xs text-rose-500 font-medium flex items-center gap-1.5 pt-0.5"
       >
         <span className="w-1 h-1 rounded-full bg-rose-500 shrink-0" />
         {error}
-      </motion.p>
+      </Motion.p>
     )}
   </div>
 )
 
 const AuthPage = () => {
   const { isDark, toggleTheme } = useTheme()
-  const { role, user } = useAuth()
+  const { role, user, establishApiSession } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -232,9 +233,10 @@ const AuthPage = () => {
 
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [prevSearch, setPrevSearch] = useState(location.search)
 
-  /* Listen to query params changes */
-  useEffect(() => {
+  if (prevSearch !== location.search) {
+    setPrevSearch(location.search)
     const params = new URLSearchParams(location.search)
     const code = params.get('code') || params.get('invite')
     const email = params.get('email')
@@ -248,7 +250,7 @@ const AuthPage = () => {
         setMode('activate')
       }
     }
-  }, [location.search])
+  }
 
   /* sync URL path */
   useEffect(() => {
@@ -304,9 +306,26 @@ const AuthPage = () => {
       return
     }
     setLoginLoading(true)
+    const email = loginForm.email.trim()
     try {
+      // 1. Try FastAPI V1 authentication (supports seeded Eskolaria & activated accounts)
+      try {
+        const apiRes = await apiRequest('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password: loginForm.password }),
+        })
+        if (apiRes?.access_token && apiRes?.user) {
+          establishApiSession(apiRes.access_token, apiRes.user)
+          setLoginSubmitted(true)
+          navigate('/dashboard')
+          return
+        }
+      } catch {
+        // Fallback to Supabase Auth below
+      }
+
       const { error } = await supabase.auth.signInWithPassword({
-        email: loginForm.email.trim(),
+        email,
         password: loginForm.password,
       })
       if (error) {
@@ -372,6 +391,27 @@ const AuthPage = () => {
     const cleanEmail = actForm.email.trim().toLowerCase()
 
     try {
+      // 1. Try FastAPI V1 Invite-Only Activation first
+      try {
+        const apiAct = await apiRequest('/auth/activate', {
+          method: 'POST',
+          body: JSON.stringify({
+            invite_code: cleanCode,
+            email: cleanEmail,
+            password: actForm.password,
+          }),
+        })
+        if (apiAct?.activated && apiAct?.access_token) {
+          establishApiSession(apiAct.access_token, apiAct.user)
+          setActSuccessMsg('Account activated! Establishing Eskolaria workspace session…')
+          setActSubmitted(true)
+          setTimeout(() => navigate('/dashboard'), 1000)
+          return
+        }
+      } catch {
+        // Fallback to Supabase verification flow below
+      }
+
       let instituteId = null
       let batchId = null
       let assignedRole = 'student'
@@ -624,7 +664,7 @@ const AuthPage = () => {
 
           {/* ══ RIGHT: Auth Terminal Card ══ */}
           <div className="w-full lg:col-span-6 max-w-md mx-auto">
-            <motion.div
+            <Motion.div
               layout
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               className="relative rounded-2xl bg-[var(--wl-surface)] border border-[var(--wl-line)] p-6 sm:p-8 shadow-2xl backdrop-blur-xl overflow-hidden transition-all"
@@ -645,7 +685,7 @@ const AuthPage = () => {
                   }`}
                 >
                   {mode === 'login' && (
-                    <motion.div
+                    <Motion.div
                       layoutId="activeAuthTab"
                       transition={{ type: 'spring', stiffness: 500, damping: 36 }}
                       className="absolute inset-0 rounded-lg bg-[var(--wl-surface)] border border-[var(--wl-line)] shadow-sm"
@@ -663,7 +703,7 @@ const AuthPage = () => {
                   }`}
                 >
                   {mode === 'activate' && (
-                    <motion.div
+                    <Motion.div
                       layoutId="activeAuthTab"
                       transition={{ type: 'spring', stiffness: 500, damping: 36 }}
                       className="absolute inset-0 rounded-lg bg-[var(--wl-surface)] border border-[var(--wl-line)] shadow-sm"
@@ -676,7 +716,7 @@ const AuthPage = () => {
               <AnimatePresence mode="wait" initial={false}>
                 {mode === 'login' ? (
                   /* ─── LOGIN VIEW ─── */
-                  <motion.div
+                  <Motion.div
                     key="login"
                     initial={{ opacity: 0, x: -14, filter: 'blur(4px)' }}
                     animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
@@ -795,10 +835,10 @@ const AuthPage = () => {
                         Activate your account
                       </button>
                     </p>
-                  </motion.div>
+                  </Motion.div>
                 ) : (
                   /* ─── ACTIVATE ACCOUNT VIEW ─── */
-                  <motion.div
+                  <Motion.div
                     key="activate"
                     initial={{ opacity: 0, x: 14, filter: 'blur(4px)' }}
                     animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
@@ -967,11 +1007,11 @@ const AuthPage = () => {
                         </p>
                       </>
                     )}
-                  </motion.div>
+                  </Motion.div>
                 )}
               </AnimatePresence>
 
-            </motion.div>
+            </Motion.div>
           </div>
 
         </div>

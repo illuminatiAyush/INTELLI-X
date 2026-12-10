@@ -201,6 +201,20 @@ def update_batch(
     return _to_batch_out(db, batch)
 
 
+@router.get("/{batch_id}", response_model=BatchOut)
+def get_batch_detail(
+    batch_id: str,
+    user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BatchOut:
+    """Return single batch metadata if authorized."""
+    batch = db.query(Batch).filter(Batch.id == batch_id).first()
+    if not batch:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Batch not found")
+    _assert_batch_access(db, user, batch)
+    return _to_batch_out(db, batch)
+
+
 @router.get("/{batch_id}/students", response_model=list[StudentOut])
 def list_batch_students(
     batch_id: str,
@@ -281,3 +295,43 @@ def enroll_student(
     )
     db.commit()
     return {"status": "enrolled"}
+
+
+@router.delete("/{batch_id}/students/{student_id}", status_code=status.HTTP_204_NO_CONTENT)
+def unenroll_student(
+    batch_id: str,
+    student_id: str,
+    user: CurrentUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> None:
+    """Unenroll a student from a batch (Admin only)."""
+    batch = (
+        db.query(Batch)
+        .filter(Batch.id == batch_id, Batch.institute_id == user.institute_id)
+        .first()
+    )
+    if not batch:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Batch not found")
+
+    enrollment = (
+        db.query(BatchStudent)
+        .filter(BatchStudent.batch_id == batch_id, BatchStudent.student_id == student_id)
+        .first()
+    )
+    if not enrollment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Enrollment not found")
+
+    student = db.query(Student).filter(Student.id == student_id).first()
+    db.delete(enrollment)
+    log_activity(
+        db=db,
+        actor=user,
+        action_type="student_unenrolled",
+        entity_type="batch",
+        entity_id=batch.id,
+        description=(
+            f"Removed student {student.name if student else student_id} "
+            f"from batch '{batch.name}'."
+        ),
+    )
+    db.commit()

@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { Bell, Check, Info } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { apiRequest } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import toast from 'react-hot-toast'
 
@@ -13,10 +14,47 @@ const NotificationsMenu = () => {
   const menuRef = useRef(null)
   const shownNotificationsRef = useRef(new Set()) // Track notifications that have already been shown as toasts
 
+  const fetchNotifications = useCallback(async () => {
+    if (!user) return
+    try {
+      const apiList = await apiRequest('/notifications')
+      if (Array.isArray(apiList)) {
+        const normalized = apiList.map((n) => ({ ...n, read: n.is_read }))
+        setNotifications(normalized)
+        setUnreadCount(normalized.filter((n) => !n.read).length)
+        normalized.forEach((notification) => {
+          shownNotificationsRef.current.add(notification.id)
+        })
+        return
+      }
+    } catch {
+      // Fall back to Supabase
+    }
+
+    const { data } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(20)
+
+    if (data) {
+      setNotifications(data)
+      setUnreadCount(data.filter(n => !n.read).length)
+
+      // Mark all existing notifications as "already shown" to prevent toast spam on initial load
+      data.forEach(notification => {
+        shownNotificationsRef.current.add(notification.id)
+      })
+    }
+  }, [user])
+
   useEffect(() => {
     if (!user) return
 
-    fetchNotifications()
+    const timer = setTimeout(() => {
+      fetchNotifications()
+    }, 0)
 
     const checkForNew = async () => {
       const { data } = await supabase
@@ -136,10 +174,11 @@ const NotificationsMenu = () => {
       .subscribe()
 
     return () => {
+      clearTimeout(timer)
       supabase.removeChannel(subscription)
       clearInterval(poll)
     }
-  }, [user])
+  }, [user, fetchNotifications])
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -151,45 +190,39 @@ const NotificationsMenu = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const fetchNotifications = async () => {
-    const { data } = await supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(20)
-
-    if (data) {
-      setNotifications(data)
-      setUnreadCount(data.filter(n => !n.read).length)
-      
-      // Mark all existing notifications as "already shown" to prevent toast spam on initial load
-      data.forEach(notification => {
-        shownNotificationsRef.current.add(notification.id)
-      })
-    }
-  }
-
   const markAsRead = async (id) => {
+    try {
+      await apiRequest(`/notifications/${id}/read`, { method: 'POST' })
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true, is_read: true } : n))
+      setUnreadCount(prev => Math.max(0, prev - 1))
+      shownNotificationsRef.current.delete(id)
+      return
+    } catch {
+      // Fall back to Supabase
+    }
     const { error } = await supabase.from('notifications').update({ read: true }).eq('id', id)
     if (!error) {
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
       setUnreadCount(prev => Math.max(0, prev - 1))
-      
-      // Optional: Remove from shown notifications set since it's now read
-      // This helps prevent memory accumulation over time
       shownNotificationsRef.current.delete(id)
     }
   }
 
   const markAllAsRead = async () => {
     if (unreadCount === 0) return
+    try {
+      await apiRequest('/notifications/read-all', { method: 'POST' })
+      setNotifications(prev => prev.map(n => ({ ...n, read: true, is_read: true })))
+      setUnreadCount(0)
+      shownNotificationsRef.current.clear()
+      return
+    } catch {
+      // Fall back to Supabase
+    }
     const { error } = await supabase.from('notifications').update({ read: true }).eq('user_id', user.id).eq('read', false)
     if (!error) {
       setNotifications(prev => prev.map(n => ({ ...n, read: true })))
       setUnreadCount(0)
-      
-      // Clear the shown notifications set since all are now read
       shownNotificationsRef.current.clear()
     }
   }
@@ -219,7 +252,7 @@ const NotificationsMenu = () => {
       {/* Dropdown */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.97 }}
@@ -241,7 +274,7 @@ const NotificationsMenu = () => {
                   style={{ color: 'var(--text-primary)' }}>
                 Notifications
                 {unreadCount > 0 && (
-                  <span className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">
+                  <span className="bg-lime-400 text-zinc-950 text-[10px] px-2 py-0.5 rounded-full font-bold">
                     {unreadCount}
                   </span>
                 )}
@@ -284,7 +317,7 @@ const NotificationsMenu = () => {
                     }}
                   >
                     {!n.read && (
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3/4 rounded-r-md bg-blue-600" />
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3/4 rounded-r-md bg-lime-400" />
                     )}
                     <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
                          style={{ 
@@ -307,7 +340,7 @@ const NotificationsMenu = () => {
                 ))
               )}
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

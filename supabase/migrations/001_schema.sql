@@ -226,3 +226,17 @@ CREATE TABLE IF NOT EXISTS public.activity_logs (
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 16. Attendance Audit Logs (Per-record traceable edits)
+CREATE TABLE IF NOT EXISTS public.attendance_audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    institute_id UUID NOT NULL REFERENCES public.institutes(id) ON DELETE CASCADE,
+    lecture_id UUID NOT NULL REFERENCES public.lecture_sessions(id) ON DELETE CASCADE,
+    student_id UUID NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
+    editor_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    editor_name TEXT NOT NULL,
+    previous_status TEXT,
+    new_status TEXT NOT NULL CHECK (new_status IN ('present', 'absent', 'late')),
+    reason TEXT,
+    edited_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
+import { apiRequest } from '../lib/api'
 
 const AuthContext = createContext({})
 
@@ -11,80 +12,138 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true)
   const [isInitialized, setIsInitialized] = useState(false)
 
-  const fetchProfile = async (userId) => {
+  const applyApiUser = useCallback((apiUser) => {
+    if (!apiUser) return
+    const firstName = apiUser.full_name?.split(' ')[0] || 'User'
+    const lastName = apiUser.full_name?.split(' ').slice(1).join(' ') || ''
+    setUser({
+      id: apiUser.id,
+      email: apiUser.email,
+      user_metadata: {
+        role: apiUser.role,
+        institute_id: apiUser.institute_id,
+        full_name: apiUser.full_name,
+      },
+    })
+    setRole(apiUser.role)
+    setProfile({
+      id: apiUser.id,
+      email: apiUser.email,
+      name: apiUser.full_name,
+      full_name: apiUser.full_name,
+      first_name: firstName,
+      last_name: lastName,
+      role: apiUser.role,
+      institute_id: apiUser.institute_id,
+      teacher_id: apiUser.teacher_id || null,
+      student_id: apiUser.student_id || null,
+    })
+    localStorage.setItem('ix_user_role', apiUser.role)
+    localStorage.setItem('ix_api_user', JSON.stringify(apiUser))
+    setLoading(false)
+    setIsInitialized(true)
+  }, [])
+
+  const establishApiSession = useCallback(
+    (accessToken, apiUser) => {
+      localStorage.setItem('ix_api_token', accessToken)
+      applyApiUser(apiUser)
+    },
+    [applyApiUser]
+  )
+
+  const fetchProfile = useCallback(async (userId) => {
     try {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', userId)
         .maybeSingle()
-      
+
       if (error) {
         console.error('Fetch profile database error:', error)
         throw error
       }
-      
+
       if (data) {
-        console.log('✅ Profile fetched successfully:', {
-          id: data.id,
-          role: data.role,
-          institute_id: data.institute_id,
-          full_data: data
-        })
         setProfile(data)
         setRole(data.role)
         localStorage.setItem('ix_user_role', data.role)
-      } else {
-        console.warn('❌ PROFILE MISSING: User ID:', userId, '. Please run the SQL sync script.')
       }
     } catch (err) {
       console.error('Profile fetch failed:', err.message)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     let mounted = true
 
     const syncUser = async (u) => {
       if (!u) {
-        setUser(null)
-        setRole(null)
-        setProfile(null)
-        localStorage.removeItem('ix_user_role')
-        setLoading(false)
+        // Hydrate from local FastAPI JWT if present
+        const apiToken = localStorage.getItem('ix_api_token')
+        if (apiToken) {
+          try {
+            const apiUser = await apiRequest('/auth/me')
+            if (mounted && apiUser) {
+              applyApiUser(apiUser)
+              return
+            }
+          } catch {
+            const cached = localStorage.getItem('ix_api_user')
+            if (cached && mounted) {
+              try {
+                applyApiUser(JSON.parse(cached))
+                return
+              } catch {
+                // Fall through to clear invalid session
+              }
+            }
+            localStorage.removeItem('ix_api_token')
+            localStorage.removeItem('ix_api_user')
+          }
+        }
+
+        if (mounted) {
+          setUser(null)
+          setRole(null)
+          setProfile(null)
+          localStorage.removeItem('ix_user_role')
+          setLoading(false)
+          setIsInitialized(true)
+        }
         return
       }
 
       setUser(u)
       const meta = u.user_metadata
-      
-      // Fast Path: Role exists in metadata (synced via trigger)
+
       if (meta?.role) {
         setRole(meta.role)
         localStorage.setItem('ix_user_role', meta.role)
         setLoading(false)
         setIsInitialized(true)
-        // Background sync to ensure local state is fresh
         fetchProfile(u.id)
       } else {
-        // Slow Path: Need to fetch from DB
         await fetchProfile(u.id)
         setIsInitialized(true)
       }
     }
 
-    // Single initialization flow
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (mounted) syncUser(session?.user)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return
-      
       if (event === 'SIGNED_OUT') {
-        syncUser(null)
+        if (!localStorage.getItem('ix_api_token')) {
+          syncUser(null)
+        }
       } else if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') {
         syncUser(session?.user)
       }
@@ -94,21 +153,33 @@ export const AuthProvider = ({ children }) => {
       mounted = false
       subscription.unsubscribe()
     }
-  }, [])
+  }, [applyApiUser, fetchProfile])
 
   const logOut = async () => {
-    await supabase.auth.signOut()
+    localStorage.removeItem('ix_api_token')
+    localStorage.removeItem('ix_api_user')
     localStorage.removeItem('ix_user_role')
+    setUser(null)
+    setRole(null)
+    setProfile(null)
+    await supabase.auth.signOut().catch(() => {})
   }
 
-  // Expose a manual refresh for components that update the profile
   const refreshProfile = async () => {
+    if (localStorage.getItem('ix_api_token')) {
+      try {
+        const apiUser = await apiRequest('/auth/me')
+        applyApiUser(apiUser)
+        return
+      } catch {
+        // Fallback to Supabase
+      }
+    }
     if (user?.id) await fetchProfile(user.id)
   }
 
-  // ── Realtime subscription for profile changes ────────────────────────
   useEffect(() => {
-    if (!user?.id) return
+    if (!user?.id || localStorage.getItem('ix_api_token')) return
 
     const channel = supabase
       .channel('profile-realtime')
@@ -133,7 +204,17 @@ export const AuthProvider = ({ children }) => {
   }, [user?.id])
 
   return (
-    <AuthContext.Provider value={{ user, role, profile, loading: !isInitialized && loading, logOut, refreshProfile }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        role,
+        profile,
+        loading: !isInitialized && loading,
+        logOut,
+        refreshProfile,
+        establishApiSession,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

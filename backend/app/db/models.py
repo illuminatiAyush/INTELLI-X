@@ -56,6 +56,7 @@ class Profile(Base):
     institute_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("institutes.id", ondelete="CASCADE"), nullable=False
     )
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_activated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
@@ -270,6 +271,29 @@ class AttendanceRecord(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
+
+
+class AttendanceAuditEntry(Base):
+    __tablename__ = "attendance_audit_logs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    institute_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("institutes.id", ondelete="CASCADE"), nullable=False
+    )
+    lecture_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("lecture_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    student_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("students.id", ondelete="CASCADE"), nullable=False
+    )
+    editor_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    editor_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    previous_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    new_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    edited_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class ParentCallLog(Base):

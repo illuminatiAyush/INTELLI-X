@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import CurrentUser, get_current_user, require_teacher_or_admin
 from app.db.models import (
+    AttendanceAuditEntry,
     AttendanceRecord,
     AttendanceSession,
     Batch,
@@ -14,6 +15,7 @@ from app.db.models import (
 )
 from app.db.session import get_db
 from app.schemas.common import (
+    AttendanceAuditOut,
     AttendanceRecordOut,
     LowAttendanceStudentOut,
     MarkAttendanceRequest,
@@ -178,6 +180,18 @@ def mark_lecture_attendance(
                 existing.edited_by = user.id
                 existing.edit_count += 1
                 edited_entries.append(f"{item.student_id}:{prev_status}->{item.status}")
+                db.add(
+                    AttendanceAuditEntry(
+                        institute_id=user.institute_id,
+                        lecture_id=lecture.id,
+                        student_id=item.student_id,
+                        editor_id=user.id,
+                        editor_name=user.full_name,
+                        previous_status=prev_status,
+                        new_status=item.status,
+                        reason=payload.edit_reason,
+                    )
+                )
         else:
             db.add(
                 AttendanceRecord(
@@ -189,6 +203,18 @@ def mark_lecture_attendance(
                     status=item.status,
                     remarks=item.remarks,
                     marked_by=user.id,
+                )
+            )
+            db.add(
+                AttendanceAuditEntry(
+                    institute_id=user.institute_id,
+                    lecture_id=lecture.id,
+                    student_id=item.student_id,
+                    editor_id=user.id,
+                    editor_name=user.full_name,
+                    previous_status=None,
+                    new_status=item.status,
+                    reason="Initial roll-call",
                 )
             )
 
@@ -242,6 +268,55 @@ def mark_lecture_attendance(
 
     db.commit()
     return get_lecture_attendance(lecture_id=lecture_id, user=user, db=db)
+
+
+@router.get("/lectures/{lecture_id}/history", response_model=list[AttendanceAuditOut])
+def get_lecture_attendance_history(
+    lecture_id: str,
+    user: CurrentUser = Depends(require_teacher_or_admin),
+    db: Session = Depends(get_db),
+) -> list[AttendanceAuditOut]:
+    """Return traceable audit entries for every attendance mark/edit on a lecture."""
+    lecture = (
+        db.query(LectureSession)
+        .filter(
+            LectureSession.id == lecture_id,
+            LectureSession.institute_id == user.institute_id,
+        )
+        .first()
+    )
+    if not lecture:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lecture not found")
+    if not _can_access_lecture(db, user, lecture):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to view audit history for this lecture",
+        )
+
+    entries = (
+        db.query(AttendanceAuditEntry)
+        .filter(AttendanceAuditEntry.lecture_id == lecture_id)
+        .order_by(AttendanceAuditEntry.edited_at.desc())
+        .all()
+    )
+    student_map = {
+        s.id: s.name
+        for s in db.query(Student).filter(Student.institute_id == user.institute_id).all()
+    }
+    return [
+        AttendanceAuditOut(
+            id=entry.id,
+            lecture_id=entry.lecture_id,
+            student_id=entry.student_id,
+            student_name=student_map.get(entry.student_id),
+            editor_name=entry.editor_name,
+            previous_status=entry.previous_status,
+            new_status=entry.new_status,
+            reason=entry.reason,
+            edited_at=entry.edited_at,
+        )
+        for entry in entries
+    ]
 
 
 @router.get("/my", response_model=list[AttendanceRecordOut])
