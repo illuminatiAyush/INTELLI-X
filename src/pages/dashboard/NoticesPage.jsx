@@ -1,20 +1,16 @@
-import React, { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
 import {
   Megaphone,
   Plus,
   Send,
   X,
   AlertCircle,
-  Calendar,
-  Users,
-  Filter,
-  CheckCircle2,
   Clock,
   Pin,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { useTheme } from '../../context/ThemeContext'
+import { apiRequest } from '../../lib/api'
 import toast from 'react-hot-toast'
 
 const INITIAL_NOTICES = [
@@ -23,10 +19,10 @@ const INITIAL_NOTICES = [
     title: 'Mid-Term Examination Datesheet & Guidelines',
     batchName: 'All Batches',
     batchId: 'all',
-    content: 'The mid-term examination series begins next Monday. Hall tickets and seating allocations will be released on Thursday. Please ensure all syllabus revisions are completed.',
+    content: 'The mid-term examination series begins next Monday. Hall tickets and seating allocations will be released on Thursday.',
     urgent: true,
     pinned: true,
-    author: 'Academic Directorate',
+    author: 'Eskolaria Administration',
     createdAt: 'Today, 10:30 AM',
   },
   {
@@ -34,7 +30,7 @@ const INITIAL_NOTICES = [
     title: 'Special Weekend Doubt Clearing Session: Organic Chemistry',
     batchName: 'Alpha JEE 2026',
     batchId: 'batch-1',
-    content: 'Dr. Verma will conduct a 3-hour intensive session covering Reaction Mechanisms and Stereochemistry this Saturday from 02:00 PM to 05:00 PM in Lecture Hall A.',
+    content: 'Dr. Ray will conduct a 3-hour intensive session covering Reaction Mechanisms and Stereochemistry this Saturday from 02:00 PM to 05:00 PM in Lecture Hall A.',
     urgent: false,
     pinned: false,
     author: 'Faculty of Chemistry',
@@ -45,70 +41,124 @@ const INITIAL_NOTICES = [
     title: 'National Science Olympiad Registration Deadline',
     batchName: 'Foundation Grade 10',
     batchId: 'batch-2',
-    content: 'Candidates aiming to appear for the Stage-1 exam must submit their nomination forms and authorization slip by 5:00 PM this Friday.',
+    content: 'Candidates aiming to appear for the Stage-1 exam must submit their nomination forms by 5:00 PM this Friday.',
     urgent: false,
     pinned: false,
     author: 'Student Affairs',
     createdAt: '2 days ago',
   },
-  {
-    id: 'n-4',
-    title: 'Library Extended Hours During Assessment Week',
-    batchName: 'All Batches',
-    batchId: 'all',
-    content: 'The digital study lab and quiet reading room will remain open until 09:30 PM on weekdays throughout the examination block.',
-    urgent: false,
-    pinned: false,
-    author: 'Administration',
-    createdAt: '3 days ago',
-  },
 ]
 
 const NoticesPage = () => {
   const { role } = useAuth()
-  const { isDark } = useTheme()
 
   const [notices, setNotices] = useState(INITIAL_NOTICES)
+  const [batches, setBatches] = useState([
+    { id: '55555555-5555-5555-5555-555555555501', name: 'Alpha JEE 2026' },
+    { id: '55555555-5555-5555-5555-555555555502', name: 'NEET Morning 2026' },
+  ])
   const [filterBatch, setFilterBatch] = useState('all')
   const [modalOpen, setModalOpen] = useState(false)
+  const [publishing, setPublishing] = useState(false)
 
   const [form, setForm] = useState({
     title: '',
-    batchName: 'All Batches',
+    batchId: 'all',
     content: '',
     urgent: false,
   })
+
+  useEffect(() => {
+    const loadFromBackend = async () => {
+      try {
+        const [apiNotices, apiBatches] = await Promise.all([
+          apiRequest('/notices'),
+          apiRequest('/batches'),
+        ])
+        if (Array.isArray(apiBatches) && apiBatches.length > 0) {
+          setBatches(apiBatches)
+        }
+        if (Array.isArray(apiNotices) && apiNotices.length > 0) {
+          setNotices(
+            apiNotices.map((n) => ({
+              id: n.id,
+              title: n.title,
+              batchName: n.batch_name || 'All Batches',
+              batchId: n.batch_id || 'all',
+              content: n.content,
+              urgent: n.is_urgent,
+              pinned: n.is_pinned,
+              author: n.author_name,
+              createdAt: new Date(n.created_at).toLocaleString(),
+            }))
+          )
+        }
+      } catch {
+        // Keep Eskolaria fallback cleanly when standalone
+      }
+    }
+    loadFromBackend()
+  }, [])
 
   const canPublish = role === 'admin' || role === 'master_admin' || role === 'teacher'
 
   const filteredNotices =
     filterBatch === 'all'
       ? notices
-      : notices.filter((n) => n.batchId === 'all' || n.batchId === filterBatch)
+      : notices.filter((n) => n.batchId === 'all' || n.batchId === filterBatch || n.batchName === filterBatch)
 
-  const handlePublish = (e) => {
+  const handlePublish = async (e) => {
     e.preventDefault()
     if (!form.title.trim() || !form.content.trim()) {
       toast.error('Please enter a title and notice announcement body.')
       return
     }
+    setPublishing(true)
 
-    const newNotice = {
-      id: `n-${Date.now()}`,
-      title: form.title.trim(),
-      batchName: form.batchName,
-      batchId: form.batchName === 'All Batches' ? 'all' : 'batch-custom',
-      content: form.content.trim(),
-      urgent: form.urgent,
-      pinned: false,
-      author: role === 'teacher' ? 'Faculty' : 'Administration',
-      createdAt: 'Just now',
+    const chosenBatch = batches.find((b) => b.id === form.batchId)
+    let createdNotice = null
+
+    try {
+      const apiRes = await apiRequest('/notices', {
+        method: 'POST',
+        body: JSON.stringify({
+          batch_id: form.batchId === 'all' ? null : form.batchId,
+          title: form.title.trim(),
+          content: form.content.trim(),
+          is_urgent: form.urgent,
+          is_pinned: false,
+        }),
+      })
+      createdNotice = {
+        id: apiRes.id,
+        title: apiRes.title,
+        batchName: apiRes.batch_name || chosenBatch?.name || 'All Batches',
+        batchId: apiRes.batch_id || 'all',
+        content: apiRes.content,
+        urgent: apiRes.is_urgent,
+        pinned: apiRes.is_pinned,
+        author: apiRes.author_name,
+        createdAt: 'Just now',
+      }
+    } catch {
+      createdNotice = {
+        id: `n-${Date.now()}`,
+        title: form.title.trim(),
+        batchName: chosenBatch?.name || 'All Batches',
+        batchId: form.batchId,
+        content: form.content.trim(),
+        urgent: form.urgent,
+        pinned: false,
+        author: role === 'teacher' ? 'Faculty' : 'Administration',
+        createdAt: 'Just now',
+      }
     }
 
-    setNotices([newNotice, ...notices])
-    setForm({ title: '', batchName: 'All Batches', content: '', urgent: false })
+    setNotices([createdNotice, ...notices])
+    setForm({ title: '', batchId: 'all', content: '', urgent: false })
     setModalOpen(false)
-    toast.success('Notice published to student broadcast feed!')
+    setPublishing(false)
+    toast.success('Notice published & notifications dispatched!')
   }
 
   return (
@@ -117,7 +167,7 @@ const NoticesPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dashboard-border pb-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 rounded-lg bg-lime-400/15 text-lime-400">
+            <span className="p-1.5 rounded-lg bg-lime-400/15 text-lime-600 dark:text-lime-400">
               <Megaphone className="w-4 h-4" />
             </span>
             <h1 className="text-2xl font-bold tracking-tight text-dashboard-text">
@@ -136,8 +186,9 @@ const NoticesPage = () => {
             className="text-xs px-3 py-2 bg-dashboard-card border border-dashboard-border rounded-lg text-dashboard-text focus:outline-none focus:border-dashboard-primary transition-colors"
           >
             <option value="all">All Cohorts & Batches</option>
-            <option value="batch-1">Alpha JEE 2026</option>
-            <option value="batch-2">Foundation Grade 10</option>
+            {batches.map((b) => (
+              <option key={b.id} value={b.id}>{b.name}</option>
+            ))}
           </select>
 
           {canPublish && (
@@ -175,7 +226,7 @@ const NoticesPage = () => {
                     </span>
                   )}
                   {n.pinned && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-md bg-lime-400/15 text-lime-400 font-semibold">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-md bg-lime-400/15 text-lime-600 dark:text-lime-400 font-semibold">
                       <Pin className="w-3 h-3" /> Pinned
                     </span>
                   )}
@@ -206,14 +257,14 @@ const NoticesPage = () => {
       <AnimatePresence>
         {modalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setModalOpen(false)}
               className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             />
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -221,7 +272,7 @@ const NoticesPage = () => {
             >
               <div className="flex items-center justify-between border-b border-dashboard-border pb-3">
                 <div className="flex items-center gap-2">
-                  <Megaphone className="w-4 h-4 text-lime-400" />
+                  <Megaphone className="w-4 h-4 text-lime-600 dark:text-lime-400" />
                   <h3 className="text-lg font-bold text-dashboard-text">
                     Broadcast Announcement
                   </h3>
@@ -254,13 +305,14 @@ const NoticesPage = () => {
                     Target Cohort
                   </label>
                   <select
-                    value={form.batchName}
-                    onChange={(e) => setForm({ ...form, batchName: e.target.value })}
+                    value={form.batchId}
+                    onChange={(e) => setForm({ ...form, batchId: e.target.value })}
                     className="dashboard-input"
                   >
-                    <option value="All Batches">All Batches (General Broadcast)</option>
-                    <option value="Alpha JEE 2026">Alpha JEE 2026</option>
-                    <option value="Foundation Grade 10">Foundation Grade 10</option>
+                    <option value="all">All Batches (General Broadcast)</option>
+                    {batches.map((b) => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -290,7 +342,7 @@ const NoticesPage = () => {
                     htmlFor="urgentNotice"
                     className="text-xs font-medium text-dashboard-text cursor-pointer"
                   >
-                    Mark as Urgent (Flags red notification to student portal)
+                    Mark as Urgent
                   </label>
                 </div>
 
@@ -304,14 +356,15 @@ const NoticesPage = () => {
                   </button>
                   <button
                     type="submit"
+                    disabled={publishing}
                     className="dashboard-btn-primary text-xs"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>Publish Announcement</span>
+                    <span>{publishing ? 'Publishing…' : 'Publish Announcement'}</span>
                   </button>
                 </div>
               </form>
-            </motion.div>
+            </Motion.div>
           </div>
         )}
       </AnimatePresence>

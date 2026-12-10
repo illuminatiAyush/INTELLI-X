@@ -1,15 +1,12 @@
 import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
 import { Settings, Save, Building2, Mail, Phone, User, Lock } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { useTheme } from '../../context/ThemeContext'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { DashboardSkeleton } from '../../components/ui/Skeletons'
 import ChangePassword from '../../components/profile/ChangePassword'
 
 const SettingsPage = () => {
-  const { isDark } = useTheme()
   const { role, profile, user } = useAuth()
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
@@ -107,10 +104,10 @@ const SettingsPage = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">
+        <h1 className="text-2xl font-semibold text-dashboard-text">
           {isMaster ? 'Platform Settings' : isStudent ? 'Account Settings' : 'Settings'}
         </h1>
-        <p className="text-sm text-gray-600 mt-1">
+        <p className="text-sm text-dashboard-text-secondary mt-1">
           {isMaster ? 'Manage global platform configurations' : 
            isStudent ? 'Manage your personal account information' :
            'Manage your institute details'}
@@ -122,15 +119,15 @@ const SettingsPage = () => {
         <>
           <div className="dashboard-card">
             <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 rounded-lg bg-gray-50 text-gray-700 border border-gray-200">
+              <div className="p-2 rounded-lg bg-lime-400/15 text-lime-600 dark:text-lime-400 border border-lime-400/25">
                 <User className="w-5 h-5" />
               </div>
-              <h2 className="text-lg font-semibold text-gray-900">Personal Information</h2>
+              <h2 className="text-lg font-semibold text-dashboard-text">Personal Information</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1.5">
+                <label className="flex items-center gap-2 text-sm font-medium text-dashboard-text-secondary mb-1.5">
                   <User className="w-4 h-4" /> First Name
                 </label>
                 <input
@@ -142,7 +139,7 @@ const SettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1.5">
+                <label className="flex items-center gap-2 text-sm font-medium text-dashboard-text-secondary mb-1.5">
                   <User className="w-4 h-4" /> Last Name
                 </label>
                 <input
@@ -154,7 +151,7 @@ const SettingsPage = () => {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1.5">
+                <label className="flex items-center gap-2 text-sm font-medium text-dashboard-text-secondary mb-1.5">
                   <Mail className="w-4 h-4" /> Email Address
                 </label>
                 <input
@@ -167,7 +164,7 @@ const SettingsPage = () => {
               </div>
             </div>
 
-            <div className="mt-6 flex items-center gap-4 pt-6 border-t border-gray-100">
+            <div className="mt-6 flex items-center gap-4 pt-6 border-t border-dashboard-border">
               <button
                 onClick={handleStudentSave}
                 disabled={saving}
@@ -187,10 +184,10 @@ const SettingsPage = () => {
           {/* Password Section for Students */}
           <div className="dashboard-card">
             <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 rounded-lg bg-gray-50 text-gray-700 border border-gray-200">
+              <div className="p-2 rounded-lg bg-lime-400/15 text-lime-600 dark:text-lime-400 border border-lime-400/25">
                 <Lock className="w-5 h-5" />
               </div>
-              <h2 className="text-lg font-semibold text-gray-900">Change Password</h2>
+              <h2 className="text-lg font-semibold text-dashboard-text">Change Password</h2>
             </div>
             <ChangePassword />
           </div>
@@ -207,15 +204,15 @@ const SettingsPage = () => {
           ) : (
             <div className="dashboard-card">
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-gray-50 text-gray-700 border border-gray-200">
+                <div className="p-2 rounded-lg bg-lime-400/15 text-lime-600 dark:text-lime-400 border border-lime-400/25">
                   <Settings className="w-5 h-5" />
                 </div>
-                <h2 className="text-lg font-semibold text-gray-900">Institute Details</h2>
+                <h2 className="text-lg font-semibold text-dashboard-text">Institute Details</h2>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1.5">
+                  <label className="flex items-center gap-2 text-sm font-medium text-dashboard-text-secondary mb-1.5">
                     <Building2 className="w-4 h-4" /> Institute Name
                   </label>
                   <input
@@ -227,7 +224,7 @@ const SettingsPage = () => {
                   />
                 </div>
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1.5">
+                  <label className="flex items-center gap-2 text-sm font-medium text-dashboard-text-secondary mb-1.5">
                     <User className="w-4 h-4" /> Owner Name
                   </label>
                   <input
@@ -239,7 +236,7 @@ const SettingsPage = () => {
                   />
                 </div>
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1.5">
+                  <label className="flex items-center gap-2 text-sm font-medium text-dashboard-text-secondary mb-1.5">
                     <Mail className="w-4 h-4" /> Email
                   </label>
                   <input
@@ -251,7 +248,7 @@ const SettingsPage = () => {
                   />
                 </div>
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1.5">
+                  <label className="flex items-center gap-2 text-sm font-medium text-dashboard-text-secondary mb-1.5">
                     <Phone className="w-4 h-4" /> Phone
                   </label>
                   <input
@@ -265,7 +262,7 @@ const SettingsPage = () => {
               </div>
 
               {!isMaster && (
-                <div className="mt-6 flex items-center gap-4 pt-6 border-t border-gray-100">
+                <div className="mt-6 flex items-center gap-4 pt-6 border-t border-dashboard-border">
                   <button
                     onClick={handleSave}
                     disabled={saving}
@@ -287,10 +284,10 @@ const SettingsPage = () => {
           {/* Password Section for Admin/Teacher */}
           <div className="dashboard-card">
             <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 rounded-lg bg-gray-50 text-gray-700 border border-gray-200">
+              <div className="p-2 rounded-lg bg-lime-400/15 text-lime-600 dark:text-lime-400 border border-lime-400/25">
                 <Lock className="w-5 h-5" />
               </div>
-              <h2 className="text-lg font-semibold text-gray-900">Account Security</h2>
+              <h2 className="text-lg font-semibold text-dashboard-text">Account Security</h2>
             </div>
             <ChangePassword />
           </div>

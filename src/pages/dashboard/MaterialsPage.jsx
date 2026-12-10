@@ -126,9 +126,9 @@ const MaterialsPage = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Materials</h1>
-        <p className="text-sm text-gray-600 mt-1">
-          {canUpload ? 'Upload and manage study materials for your batches' : 'Access your shared study materials and resources'}
+        <h1 className="text-2xl font-semibold text-dashboard-text">Resources</h1>
+        <p className="text-sm text-dashboard-text-secondary mt-1">
+          {canUpload ? 'Upload and manage study resources for your batches' : 'Access your shared study materials and resources'}
         </p>
       </div>
 
@@ -136,14 +136,14 @@ const MaterialsPage = () => {
       {canUpload && (
         <div className="dashboard-card">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-blue-50 text-blue-600 border border-blue-100">
+            <div className="p-2 rounded-lg bg-lime-400/15 text-lime-600 dark:text-lime-400 border border-lime-400/25">
               <Upload className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-semibold text-gray-900">Upload Material</h2>
+            <h2 className="text-lg font-semibold text-dashboard-text">Upload Resource</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Title</label>
+              <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">Title</label>
               <input
                 type="text"
                 placeholder="Enter document title"
@@ -153,7 +153,7 @@ const MaterialsPage = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Select Batch</label>
+              <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">Select Batch</label>
               <select
                 className="dashboard-input"
                 value={uploadBatch}
@@ -169,16 +169,16 @@ const MaterialsPage = () => {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">File (PDF/DOC)</label>
+              <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">File (PDF/DOC)</label>
               <input
                 ref={fileRef}
                 type="file"
                 accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx"
                 onChange={e => setSelectedFile(e.target.files?.[0] || null)}
-                className="w-full text-xs text-gray-600 file:mr-4 file:py-2.5 file:px-5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-600 hover:file:bg-blue-100 file:cursor-pointer transition-all"
+                className="w-full text-xs text-dashboard-text-secondary file:mr-4 file:py-2.5 file:px-5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-lime-400/15 file:text-lime-600 dark:file:text-lime-400 hover:file:bg-lime-400/25 file:cursor-pointer transition-all"
               />
               {selectedFile && (
-                <p className="text-xs mt-1 text-green-600">✓ {selectedFile.name}</p>
+                <p className="text-xs mt-1 text-emerald-500">✓ {selectedFile.name}</p>
               )}
             </div>
             <div className="flex items-end">
@@ -188,7 +188,7 @@ const MaterialsPage = () => {
                 className="dashboard-btn-primary w-full flex items-center justify-center gap-2"
               >
                 {uploading ? (
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <Upload className="w-5 h-5" />
                 )}
@@ -202,7 +202,7 @@ const MaterialsPage = () => {
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 dashboard-card">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">Filter by Batch</label>
+          <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">Filter by Batch</label>
           <select
             className="dashboard-input"
             value={selectedBatch}
@@ -215,12 +215,12 @@ const MaterialsPage = () => {
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">Quick Search</label>
+          <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">Quick Search</label>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-dashboard-text-muted" />
             <input
               type="text"
-              placeholder="Find materials by title..."
+              placeholder="Find resources by title..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="dashboard-input pl-10"
@@ -233,14 +233,14 @@ const MaterialsPage = () => {
       {isInitialLoading || loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="h-48 bg-white rounded-xl border border-gray-200 animate-pulse" />
+            <div key={i} className="h-48 bg-dashboard-card rounded-xl border border-dashboard-border animate-pulse" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
         <div className="dashboard-card text-center py-12">
-          <FileText className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-          <p className="text-gray-600 font-medium">No materials found</p>
-          <p className="text-sm text-gray-400 mt-1">Try adjusting your filters</p>
+          <FileText className="w-12 h-12 mx-auto mb-3 text-dashboard-text-muted opacity-40" />
+          <p className="text-dashboard-text font-medium">No resources found</p>
+          <p className="text-sm text-dashboard-text-muted mt-1">Try adjusting your filters</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -250,35 +250,35 @@ const MaterialsPage = () => {
               className="dashboard-card group hover:shadow-md transition-shadow"
             >
               <div className="flex items-start gap-3 mb-4">
-                <div className="p-3 rounded-xl bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                <div className="p-3 rounded-xl bg-lime-400/15 text-lime-600 dark:text-lime-400 group-hover:bg-lime-400 group-hover:text-zinc-950 transition-colors">
                   <FileText className="w-6 h-6" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-semibold text-gray-900 truncate">{mat.title}</h3>
-                  <p className="text-xs text-gray-500 uppercase tracking-wide mt-0.5">
-                    {mat.batches?.name || 'PUBLIC'}
+                  <h3 className="text-sm font-semibold text-dashboard-text truncate">{mat.title}</h3>
+                  <p className="text-xs text-dashboard-text-secondary uppercase tracking-wide mt-0.5">
+                    {mat.batches?.name || mat.batch_name || 'PUBLIC'}
                   </p>
                 </div>
               </div>
               <div className="mb-4 flex-1">
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-dashboard-text-muted">
                   Published {mat.profiles?.first_name ? `by ${mat.profiles.first_name} ${mat.profiles.last_name || ''} ` : ''}
                   on {new Date(mat.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                 </p>
               </div>
-              <div className="flex items-center gap-2 pt-4 border-t border-gray-100">
+              <div className="flex items-center gap-2 pt-4 border-t border-dashboard-border">
                 <a
                   href={mat.file_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-gray-50 text-gray-700 text-xs font-medium hover:bg-gray-100 transition-colors"
+                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-dashboard-border-light text-dashboard-text text-xs font-medium hover:bg-dashboard-border transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" /> Download
                 </a>
                 {canUpload && (
                   <button
                     onClick={() => handleDelete(mat)}
-                    className="p-2 rounded-lg bg-gray-50 text-gray-600 hover:bg-red-50 hover:text-red-600 transition-colors"
+                    className="p-2 rounded-lg bg-dashboard-border-light text-dashboard-text-secondary hover:bg-rose-500/15 hover:text-rose-500 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

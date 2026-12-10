@@ -63,6 +63,17 @@ coverage/
 
 # Backend scripts & tests
 *.sql
+!supabase/**/*.sql
 test-signup.mjs
 e2e-test.js
 supabase_test_result.txt
+
+# Python / FastAPI backend runtime & caches
+backend/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+backend/*.db
+backend/uploads/

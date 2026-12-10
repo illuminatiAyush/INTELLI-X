@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Pencil, Trash2, Users, Search, Copy, Link as LinkIcon, CheckCircle, AlertCircle, Play, Trophy, BarChart3, TrendingUp, ChevronLeft, PlusCircle, Layers, ClipboardCheck } from 'lucide-react'
+import { Plus, Pencil, Trash2, Users, Search, Copy, Link as LinkIcon, CheckCircle, AlertCircle, Play, Trophy, BarChart3, TrendingUp, ChevronLeft, PlusCircle, Layers, ClipboardCheck, Archive, RotateCcw, FileDown } from 'lucide-react'
+import { downloadStudentPdfReport } from '../../utils/studentPdfReport'
+import { apiRequest } from '../../lib/api'
 import Modal from '../../components/ui/Modal'
 import StatsCard from '../../components/ui/StatsCard'
 import { Input, Select } from '../../components/ui/FormField'
@@ -62,6 +64,35 @@ const BatchList = () => {
   const [selectedStudent, setSelectedStudent] = useState(null)
   const [batchStudents, setBatchStudents] = useState([])
   const [search, setSearch] = useState('')
+  const [showArchived, setShowArchived] = useState(false)
+  const [archivedIds, setArchivedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ix_archived_batches') || '[]')
+    } catch {
+      return []
+    }
+  })
+
+  const handleToggleArchive = async (batch, e) => {
+    e?.stopPropagation()
+    const nextArchived = !(batch.is_archived || archivedIds.includes(batch.id))
+    const nextIds = nextArchived
+      ? [...new Set([...archivedIds, batch.id])]
+      : archivedIds.filter((id) => id !== batch.id)
+    setArchivedIds(nextIds)
+    localStorage.setItem('ix_archived_batches', JSON.stringify(nextIds))
+    try {
+      await apiRequest(`/batches/${batch.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ is_archived: nextArchived }),
+      })
+    } catch {
+      // Fallback to Supabase / local persisted archive state
+      await supabase.from('batches').update({ is_archived: nextArchived }).eq('id', batch.id)
+    }
+    toast.success(nextArchived ? `Batch "${batch.name}" archived` : `Batch "${batch.name}" restored`)
+    fetchData()
+  }
 
   const fetchData = () => refetchBatches()
 
@@ -213,9 +244,12 @@ const BatchList = () => {
     setBatchStudents(enrichedStudents)
   }
 
-  const filtered = batches.filter(
-    (b) => b.name.toLowerCase().includes(search.toLowerCase())
-  )
+  const filtered = batches
+    .filter((b) => {
+      const isArch = Boolean(b.is_archived || archivedIds.includes(b.id))
+      return showArchived ? isArch : !isArch
+    })
+    .filter((b) => b.name.toLowerCase().includes(search.toLowerCase()))
 
   const teacherOptions = teachers.map((t) => ({ value: t.profile_id, label: t.name }))
 
@@ -233,9 +267,23 @@ const BatchList = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-dashboard-text">Batches</h1>
-          <p className="text-sm text-dashboard-text-secondary mt-1">{batches.length} active batches</p>
+          <p className="text-sm text-dashboard-text-secondary mt-1">
+            {filtered.length} {showArchived ? 'archived' : 'active'} batches
+          </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowArchived((v) => !v)}
+            className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors flex items-center gap-1.5 ${
+              showArchived
+                ? 'bg-amber-500/15 text-amber-500 border-amber-500/30'
+                : 'bg-dashboard-card text-dashboard-text-secondary border-dashboard-border hover:text-dashboard-text'
+            }`}
+          >
+            <Archive className="w-3.5 h-3.5" />
+            <span>{showArchived ? 'Viewing Archived' : 'Active Batches'}</span>
+          </button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-dashboard-text-muted" />
             <input
@@ -246,7 +294,7 @@ const BatchList = () => {
               className="dashboard-input pl-10 w-full sm:w-64"
             />
           </div>
-          {role === 'admin' && (
+          {(role === 'admin' || role === 'master_admin') && (
             <button
               onClick={openAdd}
               className="dashboard-btn-primary flex items-center justify-center gap-2"
@@ -289,9 +337,14 @@ const BatchList = () => {
                   {batch.name}
                 </h2>
                 <div className="flex flex-wrap gap-2">
-                  <span className="px-2.5 py-0.5 rounded text-xs font-medium bg-blue-500/10 text-blue-500 border border-blue-500/20">
+                  <span className="px-2.5 py-0.5 rounded text-xs font-medium bg-lime-400/15 text-lime-700 dark:text-lime-300 border border-lime-500/25">
                     {batch.subject || 'Core'}
                   </span>
+                  {(batch.is_archived || archivedIds.includes(batch.id)) && (
+                    <span className="px-2 py-0.5 rounded text-xs font-mono bg-amber-500/15 text-amber-500 border border-amber-500/25">
+                      Archived
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -306,19 +359,32 @@ const BatchList = () => {
                   </span>
                 </div>
                 
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  {role === 'admin' && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); openEdit(batch); }}
-                      className="p-2 rounded-lg bg-dashboard-border-light hover:bg-dashboard-border text-dashboard-text-secondary transition-colors"
-                      title="Edit Batch"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  {(role === 'admin' || role === 'master_admin') && (
+                    <>
+                      <button
+                        onClick={(e) => handleToggleArchive(batch, e)}
+                        className="p-2 rounded-lg bg-dashboard-border-light hover:bg-dashboard-border text-dashboard-text-secondary transition-colors"
+                        title={batch.is_archived || archivedIds.includes(batch.id) ? 'Restore Batch' : 'Archive Batch'}
+                      >
+                        {batch.is_archived || archivedIds.includes(batch.id) ? (
+                          <RotateCcw className="w-4 h-4 text-emerald-500" />
+                        ) : (
+                          <Archive className="w-4 h-4" />
+                        )}
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); openEdit(batch); }}
+                        className="p-2 rounded-lg bg-dashboard-border-light hover:bg-dashboard-border text-dashboard-text-secondary transition-colors"
+                        title="Edit Batch"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    </>
                   )}
                   <button 
                     onClick={(e) => { e.stopPropagation(); handleRowClick(batch); }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-lime-400 text-zinc-950 hover:bg-lime-300 transition-colors flex items-center gap-1"
                   >
                     View <Users className="w-3.5 h-3.5" />
                   </button>
@@ -367,14 +433,44 @@ const BatchList = () => {
             {/* Students List or Drilldown */}
             {selectedStudent ? (
               <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-                <div className="flex items-center gap-3 mb-6">
-                  <button onClick={() => setSelectedStudent(null)} className="p-2 sm:p-2.5 rounded-xl bg-gray-50 hover:bg-white/10 text-gray-600 hover:text-gray-900 transition-colors border border-gray-200 active:scale-95">
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <div>
-                    <h4 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">{selectedStudent.name}</h4>
-                    <p className="text-xs sm:text-sm text-gray-600">{selectedStudent.email}</p>
+                <div className="flex items-center justify-between gap-3 mb-6">
+                  <div className="flex items-center gap-3">
+                    <button onClick={() => setSelectedStudent(null)} className="p-2 sm:p-2.5 rounded-xl bg-dashboard-border-light hover:bg-dashboard-border text-dashboard-text-secondary hover:text-dashboard-text transition-colors border border-dashboard-border active:scale-95">
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <div>
+                      <h4 className="text-xl sm:text-2xl font-bold text-dashboard-text tracking-tight">{selectedStudent.name}</h4>
+                      <p className="text-xs sm:text-sm text-dashboard-text-secondary">{selectedStudent.email}</p>
+                    </div>
                   </div>
+                  <button
+                    onClick={async () => {
+                      await downloadStudentPdfReport({
+                        studentId: selectedStudent.id,
+                        student: selectedStudent,
+                        summary: {
+                          attendance_rate: Number(selectedStudent?.analytics?.attendance?.percent || 0),
+                          total_sessions: selectedStudent?.analytics?.attendance?.total || 0,
+                          present_count: selectedStudent?.analytics?.attendance?.present || 0,
+                          absent_count: selectedStudent?.analytics?.attendance?.absent || 0,
+                        },
+                        batchBreakdown: expandedBatch
+                          ? [{
+                              batch_name: expandedBatch.name,
+                              subject: expandedBatch.subject || 'Core',
+                              attended: selectedStudent?.analytics?.attendance?.present || 0,
+                              total: selectedStudent?.analytics?.attendance?.total || 0,
+                              rate: Number(selectedStudent?.analytics?.attendance?.percent || 0),
+                            }]
+                          : [],
+                      })
+                      toast.success(`Downloaded PDF report for ${selectedStudent.name}`)
+                    }}
+                    className="dashboard-btn-primary text-xs shrink-0"
+                  >
+                    <FileDown className="w-4 h-4" />
+                    <span>PDF Report</span>
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -896,14 +992,14 @@ const BatchesPage = () => {
       {/* Tab Navigation with Action Button */}
       <div className="flex items-center justify-between">
         <div className="flex border-b border-gray-200 gap-4 sm:gap-8 overflow-x-auto no-scrollbar w-full">
-          {tabs.map((tab) => (
+              {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`pb-4 text-xs sm:text-sm font-bold transition-all relative shrink-0 ${
                 activeTab === tab.id 
-                  ? 'text-gray-900' 
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'text-dashboard-text' 
+                  : 'text-dashboard-text-secondary hover:text-dashboard-text'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -913,7 +1009,7 @@ const BatchesPage = () => {
               {activeTab === tab.id && (
                 <motion.div 
                   layoutId="activeTabBatch"
-                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"
+                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-lime-400"
                 />
               )}
             </button>

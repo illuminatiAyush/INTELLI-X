@@ -276,21 +276,21 @@ const LecturesPage = ({ hideHeader = false }) => {
             <motion.h1 
               initial={{ opacity: 0, x: -10 }} 
               animate={{ opacity: 1, x: 0 }} 
-              className="text-3xl font-bold text-gray-900 tracking-tight flex items-center gap-3"
+              className="text-3xl font-bold text-dashboard-text tracking-tight flex items-center gap-3"
             >
-              <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-500">
+              <div className="p-2.5 rounded-xl bg-lime-400/15 text-lime-600 dark:text-lime-400 border border-lime-400/25">
                 <Video className="w-6 h-6" />
               </div>
-              Lecture Center
+              Schedule & Lectures
             </motion.h1>
-            <p className="text-gray-600 text-sm mt-1 font-medium">Manage and attend real-time classes</p>
+            <p className="text-dashboard-text-secondary text-sm mt-1 font-medium">Manage lecture timelines, live sessions & batch schedules</p>
           </div>
           {(role === 'admin' || role === 'teacher') && (
             <button
               onClick={() => setShowCreateModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all active:scale-95"
+              className="dashboard-btn-primary text-xs"
             >
-              <Plus className="w-5 h-5" /> Schedule Lecture
+              <Plus className="w-4 h-4" /> Schedule Lecture
             </button>
           )}
         </div>
@@ -302,26 +302,17 @@ const LecturesPage = ({ hideHeader = false }) => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap transition-all border ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap transition-all border ${
               activeTab === tab.id 
-                ? 'text-white shadow-md' 
-                : 'hover:bg-gray-50'
+                ? 'bg-lime-400 text-zinc-950 border-lime-400 shadow-sm' 
+                : 'bg-dashboard-card text-dashboard-text-secondary border-dashboard-border hover:text-dashboard-text'
             }`}
-            style={{
-              backgroundColor: activeTab === tab.id ? 'var(--accent)' : 'var(--bg-surface)',
-              color: activeTab === tab.id ? 'white' : 'var(--text-secondary)',
-              borderColor: activeTab === tab.id ? 'var(--accent)' : 'var(--border-subtle)'
-            }}
           >
             <tab.icon className="w-4 h-4" />
             {tab.label}
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-              activeTab === tab.id ? 'text-white' : ''
-            }`}
-            style={{
-              backgroundColor: activeTab === tab.id ? 'rgba(255,255,255,0.25)' : 'var(--bg-muted)',
-              color: activeTab === tab.id ? 'white' : 'var(--text-secondary)'
-            }}>{tab.count}</span>
+              activeTab === tab.id ? 'bg-zinc-950/15 text-zinc-950' : 'bg-dashboard-border-light text-dashboard-text-secondary'
+            }`}>{tab.count}</span>
           </button>
         ))}
       </div>
@@ -332,10 +323,10 @@ const LecturesPage = ({ hideHeader = false }) => {
           <CardSkeleton /><CardSkeleton /><CardSkeleton />
         </div>
       ) : currentLectures.length === 0 ? (
-        <div className="flex flex-col items-center justify-center min-h-[40vh] bg-white rounded-3xl border border-dashed border-gray-200 p-12 text-center">
-          <Video className="w-12 h-12 text-gray-600 mb-4 opacity-50" />
-          <h3 className="text-lg font-bold text-gray-900">No {activeTab} lectures found</h3>
-          <p className="text-sm text-gray-600 mt-2">
+        <div className="flex flex-col items-center justify-center min-h-[40vh] bg-dashboard-card rounded-3xl border border-dashed border-dashboard-border p-12 text-center">
+          <Video className="w-12 h-12 text-dashboard-text-muted mb-4 opacity-50" />
+          <h3 className="text-lg font-bold text-dashboard-text">No {activeTab} lectures found</h3>
+          <p className="text-sm text-dashboard-text-secondary mt-2">
              {activeTab === 'live' ? "There are no live classes happening right now." : "Check back later or schedule a new one."}
           </p>
         </div>
@@ -359,32 +350,32 @@ const LecturesPage = ({ hideHeader = false }) => {
 
       {/* Create Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white border border-gray-200 p-6 rounded-3xl w-full max-w-md relative"
+            className="bg-dashboard-card border border-dashboard-border p-6 rounded-3xl w-full max-w-md relative shadow-2xl"
           >
-            <h3 className="text-xl font-bold text-gray-900 mb-6">Schedule Lecture</h3>
+            <h3 className="text-xl font-bold text-dashboard-text mb-6">Schedule Lecture</h3>
             <form onSubmit={handleCreateLecture} className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-gray-600 uppercase tracking-wider">Title</label>
+                <label className="text-xs font-bold text-dashboard-text-secondary uppercase tracking-wider">Title</label>
                 <input
                   type="text"
                   required
                   value={newLecture.title}
                   onChange={e => setNewLecture({...newLecture, title: e.target.value})}
-                  className="w-full mt-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 focus:outline-none focus:border-indigo-500"
+                  className="dashboard-input mt-1"
                   placeholder="e.g. Thermodynamics Part 1"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-gray-600 uppercase tracking-wider">Batch</label>
+                <label className="text-xs font-bold text-dashboard-text-secondary uppercase tracking-wider">Batch</label>
                 <select
                   required
                   value={newLecture.batch_id}
                   onChange={e => setNewLecture({...newLecture, batch_id: e.target.value})}
-                  className="w-full mt-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 focus:outline-none focus:border-indigo-500"
+                  className="dashboard-input mt-1"
                 >
                   <option value="">Select Batch</option>
                   {myBatches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -392,11 +383,11 @@ const LecturesPage = ({ hideHeader = false }) => {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-gray-600 uppercase tracking-wider">Type</label>
+                  <label className="text-xs font-bold text-dashboard-text-secondary uppercase tracking-wider">Type</label>
                   <select
                     value={newLecture.status}
                     onChange={e => setNewLecture({...newLecture, status: e.target.value})}
-                    className="w-full mt-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 focus:outline-none focus:border-indigo-500"
+                    className="dashboard-input mt-1"
                   >
                     <option value="scheduled">Schedule for later</option>
                     <option value="live">Start Instantly (Live)</option>
@@ -408,7 +399,7 @@ const LecturesPage = ({ hideHeader = false }) => {
               {newLecture.status === 'scheduled' && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-gray-600 uppercase tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-bold text-dashboard-text-secondary uppercase tracking-wider flex items-center gap-1.5">
                       <Calendar className="w-3 h-3" /> Date
                     </label>
                     <input
@@ -417,11 +408,11 @@ const LecturesPage = ({ hideHeader = false }) => {
                       value={newLecture.scheduled_date}
                       min={new Date().toISOString().split('T')[0]}
                       onChange={e => setNewLecture({...newLecture, scheduled_date: e.target.value})}
-                      className="w-full mt-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 focus:outline-none focus:border-indigo-500"
+                      className="dashboard-input mt-1"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-gray-600 uppercase tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-bold text-dashboard-text-secondary uppercase tracking-wider flex items-center gap-1.5">
                       <Clock className="w-3 h-3" /> Time
                     </label>
                     <div className="flex items-center gap-2 mt-1">
@@ -438,9 +429,9 @@ const LecturesPage = ({ hideHeader = false }) => {
                         onBlur={e => {
                           if (e.target.value) setNewLecture({ ...newLecture, scheduled_hour: e.target.value.padStart(2, '0') })
                         }}
-                        className="w-16 text-center bg-gray-50 border border-gray-200 rounded-xl px-2 py-2.5 text-gray-900 focus:outline-none focus:border-indigo-500 font-bold text-lg"
+                        className="w-16 text-center bg-dashboard-card border border-dashboard-border rounded-xl px-2 py-2 text-dashboard-text focus:outline-none focus:border-dashboard-primary font-bold text-lg"
                       />
-                      <span className="text-gray-600 font-black text-xl">:</span>
+                      <span className="text-dashboard-text-secondary font-black text-xl">:</span>
                       <input
                         type="text"
                         maxLength={2}
@@ -454,18 +445,18 @@ const LecturesPage = ({ hideHeader = false }) => {
                         onBlur={e => {
                           if (e.target.value) setNewLecture({ ...newLecture, scheduled_min: e.target.value.padStart(2, '0') })
                         }}
-                        className="w-16 text-center bg-gray-50 border border-gray-200 rounded-xl px-2 py-2.5 text-gray-900 focus:outline-none focus:border-indigo-500 font-bold text-lg"
+                        className="w-16 text-center bg-dashboard-card border border-dashboard-border rounded-xl px-2 py-2 text-dashboard-text focus:outline-none focus:border-dashboard-primary font-bold text-lg"
                       />
                     </div>
-                    <p className="text-[10px] text-gray-400 mt-1.5">24-hour format (e.g. 14 : 30)</p>
+                    <p className="text-[10px] text-dashboard-text-muted mt-1.5">24-hour format (e.g. 14 : 30)</p>
                   </div>
                 </div>
               )}
               <div className="flex justify-end gap-3 pt-6">
-                <button type="button" onClick={() => setShowCreateModal(false)} className="px-5 py-2.5 rounded-xl font-bold text-gray-600 hover:bg-gray-100">
+                <button type="button" onClick={() => setShowCreateModal(false)} className="px-5 py-2.5 rounded-xl font-bold text-dashboard-text-secondary hover:bg-dashboard-border-light">
                   Cancel
                 </button>
-                <button type="submit" className="px-5 py-2.5 rounded-xl font-bold bg-indigo-600 text-white hover:bg-indigo-700">
+                <button type="submit" className="dashboard-btn-primary text-xs">
                   {newLecture.status === 'live' ? 'Start Live' : 'Schedule'}
                 </button>
               </div>

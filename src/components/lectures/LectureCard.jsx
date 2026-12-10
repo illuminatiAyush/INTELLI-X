@@ -1,10 +1,10 @@
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { Video, Clock, CheckCircle2, Play, AlertTriangle, Users, Calendar, Loader2 } from 'lucide-react'
 
 const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, isJoining = false }) => {
-  const isLive = lecture.status === 'live'
+  const isLive = lecture.status === 'live' || lecture.status === 'in_progress'
   const isScheduled = lecture.status === 'scheduled'
-  const isCompleted = lecture.status === 'completed'
+  const isCompleted = lecture.status === 'completed' || lecture.status === 'finished'
   const isCancelled = lecture.status === 'cancelled'
   const canManage = role === 'admin' || role === 'teacher'
 
@@ -42,13 +42,13 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
   }
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       className={`flex flex-col rounded-2xl border transition-all overflow-hidden ${
         isLive
-          ? 'bg-red-500/5 border-red-500/20'
-          : 'bg-white border-gray-200 hover:border-gray-300'
+          ? 'bg-emerald-500/5 border-emerald-500/30'
+          : 'bg-dashboard-card border-dashboard-border hover:border-dashboard-border-light'
       }`}
       style={{ boxShadow: 'var(--shadow-card)' }}
     >
@@ -57,7 +57,7 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
         {/* Top row: icon + status badge */}
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-            isLive ? 'bg-red-500 text-white' : 'bg-indigo-50 text-indigo-600'
+            isLive ? 'bg-emerald-500 text-zinc-950' : 'bg-lime-400/15 text-lime-600 dark:text-lime-400 border border-lime-400/25'
           }`}>
             <Video className="w-5 h-5" />
           </div>
@@ -66,7 +66,7 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
 
         {/* Title — truncated to 2 lines */}
         <h3
-          className="text-sm font-bold text-gray-900 leading-snug mb-1"
+          className="text-sm font-bold text-dashboard-text leading-snug mb-1"
           style={{
             display: '-webkit-box',
             WebkitLineClamp: 2,
@@ -78,19 +78,19 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
         </h3>
 
         {/* Batch */}
-        <p className="text-xs text-gray-600 mb-3">
-          {lecture.batches?.name || 'Unknown Batch'}
+        <p className="text-xs text-dashboard-text-secondary mb-3">
+          {lecture.batches?.name || lecture.batch_name || 'Unknown Batch'}
         </p>
 
         {/* Time */}
-        <div className="flex items-center gap-1.5 text-xs text-gray-400">
+        <div className="flex items-center gap-1.5 text-xs text-dashboard-text-muted">
           <Calendar className="w-3.5 h-3.5 flex-shrink-0" />
           <span>{timeDisplay()}</span>
         </div>
       </div>
 
       {/* Divider */}
-      <div className="h-px bg-gray-100" />
+      <div className="h-px bg-dashboard-border" />
 
       {/* Actions */}
       <div className="p-3 flex gap-2">
@@ -98,14 +98,13 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
           <>
             <button
               onClick={() => onStatusChange(lecture.id, 'live')}
-              className="flex-1 py-2 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all active:scale-95"
-              style={{ background: '#6366f1', boxShadow: '0 0 12px rgba(99,102,241,0.4)' }}
+              className="flex-1 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all active:scale-95"
             >
               <Play className="w-3.5 h-3.5" /> Start
             </button>
             <button
               onClick={() => onStatusChange(lecture.id, 'cancelled')}
-              className="py-2 px-3 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold rounded-lg transition-all"
+              className="py-2 px-3 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-bold rounded-lg transition-all"
             >
               Cancel
             </button>
@@ -117,34 +116,17 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
             <div className="flex gap-2">
               <button
                 onClick={() => onOpenAttendance()}
-                className="flex-1 py-2 bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all active:scale-95"
+                className="flex-1 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all active:scale-95"
               >
-                <Users className="w-3.5 h-3.5" /> Attendance
+                <Users className="w-3.5 h-3.5" /> Mark Attendance
               </button>
               <button
                 onClick={() => onStatusChange(lecture.id, 'completed')}
-                className="flex-1 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold rounded-lg transition-all active:scale-95"
+                className="flex-1 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-bold rounded-lg transition-all active:scale-95"
               >
-                End
+                Finish
               </button>
             </div>
-            <button
-              className="w-full py-2 bg-red-500 hover:bg-red-600 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={() => onJoin && onJoin(lecture)}
-              disabled={isJoining}
-            >
-              {isJoining ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Joining...
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  Join Live Class
-                </>
-              )}
-            </button>
           </div>
         )}
 
@@ -169,7 +151,7 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
         )}
 
         {isScheduled && role === 'student' && (
-          <div className="w-full py-2 bg-white border border-gray-200 text-gray-400 text-xs font-semibold rounded-lg flex items-center justify-center">
+          <div className="w-full py-2 bg-dashboard-border-light border border-dashboard-border text-dashboard-text-muted text-xs font-semibold rounded-lg flex items-center justify-center">
             Waiting to start…
           </div>
         )}
@@ -177,19 +159,19 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
         {(isCompleted || isCancelled) && canManage && (
           <button
             onClick={() => onOpenAttendance()}
-            className="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg transition-all"
+            className="w-full py-2 bg-lime-400/15 hover:bg-lime-400/25 text-lime-600 dark:text-lime-400 border border-lime-400/25 text-xs font-bold rounded-lg transition-all"
           >
-            View Attendance
+            View / Edit Attendance
           </button>
         )}
 
         {(isCompleted || isCancelled) && role === 'student' && (
-          <div className="w-full py-2 bg-white border border-gray-200 text-gray-400 text-xs font-semibold rounded-lg flex items-center justify-center">
+          <div className="w-full py-2 bg-dashboard-border-light border border-dashboard-border text-dashboard-text-muted text-xs font-semibold rounded-lg flex items-center justify-center">
             {isCompleted ? 'Class ended' : 'Cancelled'}
           </div>
         )}
       </div>
-    </motion.div>
+    </Motion.div>
   )
 }
 
