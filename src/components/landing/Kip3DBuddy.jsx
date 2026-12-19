@@ -115,6 +115,10 @@ export default function Kip3DBuddy({
     rimLight.position.set(-4.0, 2.4, -3.2);
     scene.add(rimLight);
 
+    const cobaltRimLight = new THREE.DirectionalLight(0x2563eb, 0.95);
+    cobaltRimLight.position.set(3.6, 1.8, -2.8);
+    scene.add(cobaltRimLight);
+
     const fillLight = new THREE.PointLight(0x86efac, 0.9, 14);
     fillLight.position.set(0, -1.5, 3.0);
     scene.add(fillLight);
@@ -163,6 +167,12 @@ export default function Kip3DBuddy({
       color: new THREE.Color(0x166534),
       emissive: new THREE.Color(0x4ade80),
       emissiveIntensity: 1.3,
+      roughness: 0.2
+    });
+    const cobaltSparkMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(0x1d4ed8),
+      emissive: new THREE.Color(0x3b82f6),
+      emissiveIntensity: 1.35,
       roughness: 0.2
     });
 
@@ -357,7 +367,7 @@ export default function Kip3DBuddy({
     const sparkMeshes = [];
     const sparkGeo = new THREE.SphereGeometry(0.058, 12, 12);
     for (let i = 0; i < 3; i++) {
-      const m = new THREE.Mesh(sparkGeo, sparkMat);
+      const m = new THREE.Mesh(sparkGeo, i === 1 ? cobaltSparkMat : sparkMat);
       sparkGroup.add(m);
       sparkMeshes.push(m);
     }

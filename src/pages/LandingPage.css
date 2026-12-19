@@ -20,17 +20,20 @@ html.dark {
   --wl-surface: #f7faf7;
   --wl-surface-2: #edf5ee;
   --wl-surface-3: #e0ede2;
-  --wl-line: #dce7de;
-  --wl-line-light: rgba(20, 83, 45, 0.08);
+  --wl-line: #b9cbbd;
+  --wl-line-strong: #92ae99;
+  --wl-line-light: rgba(20, 83, 45, 0.14);
   --wl-fg: #0b1c12;
   --wl-muted: #4b6154;
   --wl-faint: #758a7d;
   --wl-accent: #14532d;
   --wl-accent-2: #166534;
   --wl-accent-soft: #dcfce7;
+  --wl-cobalt: #1d4ed8;
+  --wl-cobalt-soft: rgba(29, 78, 216, 0.09);
 
   --ascii: 20 83 45;
-  --wm-base: #dce7de;
+  --wm-base: #c7d6ca;
   --wm-ink: #14532d;
 
   /* Dark Green Primary Button in Light Mode */
@@ -41,7 +44,7 @@ html.dark {
 
   --btn2-from: #ffffff;
   --btn2-to: #f4f9f4;
-  --btn2-rim: #cfe0d2;
+  --btn2-rim: #9eb7a5;
 
   background-color: var(--wl-bg);
   color: var(--wl-fg);
@@ -58,14 +61,17 @@ html.dark {
   --wl-surface: #0f1a13;
   --wl-surface-2: #16241b;
   --wl-surface-3: #1f3226;
-  --wl-line: #1f3326;
-  --wl-line-light: rgba(134, 239, 172, 0.08);
+  --wl-line: #274130;
+  --wl-line-strong: #375c43;
+  --wl-line-light: rgba(134, 239, 172, 0.12);
   --wl-fg: #f4f8f5;
   --wl-muted: #a1b5a7;
   --wl-faint: #6c8273;
   --wl-accent: #86efac;
   --wl-accent-2: #4ade80;
   --wl-accent-soft: rgba(74, 222, 128, 0.14);
+  --wl-cobalt: #60a5fa;
+  --wl-cobalt-soft: rgba(96, 165, 250, 0.14);
 
   --ascii: 134 239 172;
   --wm-base: #1b2d21;

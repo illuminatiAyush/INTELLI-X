@@ -563,7 +563,7 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-[var(--wl-bg)]/85 backdrop-blur-xl border-b border-[var(--wl-line)]/70 rounded-b-3xl">
+    <header className="sticky top-0 z-30 bg-[var(--wl-bg)]/90 backdrop-blur-xl border-b-[1.5px] border-[var(--wl-line)] rounded-b-3xl shadow-[0_8px_24px_-16px_rgba(11,28,18,0.14)]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 sm:px-10">
         <Link to="/" className="flex items-center shrink-0">
           <img
@@ -593,7 +593,7 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
-            className="grid size-8 place-items-center rounded-xl border border-[var(--wl-line)] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] transition-colors cursor-pointer"
+            className="grid size-8 place-items-center rounded-xl border-[1.5px] border-[var(--wl-line-strong)] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] hover:border-[var(--wl-cobalt)] transition-colors cursor-pointer"
           >
             {isDark ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-[var(--wl-accent)]" />}
           </button>
@@ -682,7 +682,7 @@ const Hero = ({ isDark, moodOverride, soundEnabled, setSoundEnabled, onTapMascot
         <AsciiField opacity={0.35} />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-6xl rounded-[40px] sm:rounded-[52px] border border-[var(--wl-line)] bg-[var(--wl-surface)]/85 backdrop-blur-xl px-7 py-10 sm:px-14 sm:py-14">
+      <div className="relative z-10 mx-auto max-w-6xl rounded-[40px] sm:rounded-[52px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)]/90 backdrop-blur-xl px-7 py-10 sm:px-14 sm:py-14 shadow-[0_24px_60px_-28px_rgba(11,28,18,0.14)]">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-10">
           {/* Left Editorial Headline & Single Primary Action */}
           <div className="lg:col-span-6 text-center lg:text-left space-y-8">
@@ -706,12 +706,17 @@ const Hero = ({ isDark, moodOverride, soundEnabled, setSoundEnabled, onTapMascot
           </div>
 
           {/* Right Framer-Style Glossy 3D Mascot Stage */}
-          <div className="lg:col-span-6 relative flex flex-col items-center justify-center rounded-[32px] bg-[var(--wl-bg)] border border-[var(--wl-line)] py-6 px-4 min-h-[340px] sm:min-h-[390px] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]">
+          <div className="lg:col-span-6 relative overflow-hidden flex flex-col items-center justify-center rounded-[32px] bg-[var(--wl-bg)] border-[1.5px] border-[var(--wl-line)] py-6 px-4 min-h-[340px] sm:min-h-[390px] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_18px_40px_-26px_rgba(29,78,216,0.16)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-14 -right-14 w-56 h-56 rounded-full opacity-55 blur-3xl"
+              style={{ background: 'radial-gradient(circle, var(--wl-cobalt-soft) 0%, transparent 72%)' }}
+            />
             <button
               type="button"
               onClick={() => setSoundEnabled((s) => !s)}
               aria-label="Toggle mascot sound"
-              className="absolute top-4 right-4 z-10 grid size-8 place-items-center rounded-full border border-[var(--wl-line)] bg-[var(--wl-surface)] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] cursor-pointer"
+              className="absolute top-4 right-4 z-10 grid size-8 place-items-center rounded-full border-[1.5px] border-[var(--wl-line-strong)] bg-[var(--wl-surface)] text-[var(--wl-muted)] hover:text-[var(--wl-cobalt)] hover:border-[var(--wl-cobalt)] transition-colors cursor-pointer"
               title={soundEnabled ? 'Mute sound' : 'Unmute sound'}
             >
               {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -765,11 +770,11 @@ const MorningSection = ({ onBuddyReact }) => {
     <section id="morning" className="py-16 sm:py-24 px-4 sm:px-8">
       <Motion.div
         {...sectionReveal}
-        className="mx-auto max-w-6xl rounded-[38px] sm:rounded-[48px] bg-[var(--wl-surface)] border border-[var(--wl-line)] px-6 py-14 sm:px-14 sm:py-20"
+        className="mx-auto max-w-6xl rounded-[38px] sm:rounded-[48px] bg-[var(--wl-surface)] border-[1.5px] border-[var(--wl-line)] px-6 py-14 sm:px-14 sm:py-20 shadow-[0_18px_50px_-30px_rgba(11,28,18,0.12)]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           <div className="lg:col-span-5 space-y-6 pb-4 lg:pb-16">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--wl-accent-soft)] px-3.5 py-1 text-xs font-semibold text-[var(--wl-accent)]">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--wl-cobalt-soft)] border border-[var(--wl-cobalt)]/25 px-3.5 py-1 text-xs font-semibold text-[var(--wl-cobalt)]">
               <ClipboardCheck className="w-3.5 h-3.5" />
               <span>Classroom Attendance</span>
             </div>
@@ -779,7 +784,7 @@ const MorningSection = ({ onBuddyReact }) => {
             </h2>
           </div>
 
-          <div className="lg:col-span-6 lg:col-start-7 rounded-[28px] bg-[var(--wl-bg)] border border-[var(--wl-line)] p-6 sm:p-8 shadow-[0_20px_50px_-24px_rgba(20,83,45,0.14)]">
+          <div className="lg:col-span-6 lg:col-start-7 rounded-[28px] bg-[var(--wl-bg)] border-[1.5px] border-[var(--wl-line)] p-6 sm:p-8 shadow-[0_20px_50px_-24px_rgba(20,83,45,0.14)]">
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--wl-line)]">
               <div>
                 <h3 className="text-base font-semibold text-[var(--wl-fg)]">Alpha JEE 2026 · Physics Lecture</h3>
@@ -796,14 +801,14 @@ const MorningSection = ({ onBuddyReact }) => {
                   stu.status === 'Present'
                     ? 'bg-[var(--wl-accent)] text-white dark:text-[#052e16] border-transparent'
                     : stu.status === 'Late'
-                      ? 'bg-[var(--wl-accent-soft)] text-[var(--wl-accent)] border-transparent'
+                      ? 'bg-[var(--wl-cobalt-soft)] text-[var(--wl-cobalt)] border-[var(--wl-cobalt)]/30'
                       : 'bg-transparent text-[var(--wl-faint)] border-[var(--wl-line)]';
                 return (
                   <button
                     key={stu.id}
                     type="button"
                     onClick={() => cycleStatus(stu.id)}
-                    className="w-full flex items-center justify-between rounded-2xl border border-[var(--wl-line)] hover:border-[var(--wl-accent)]/50 px-4 py-3.5 transition-all text-left cursor-pointer"
+                    className="w-full flex items-center justify-between rounded-2xl border-[1.5px] border-[var(--wl-line)] hover:border-[var(--wl-accent)]/60 px-4 py-3.5 transition-all text-left cursor-pointer"
                   >
                     <div>
                       <div className="text-sm font-medium text-[var(--wl-fg)]">{stu.name}</div>
@@ -844,7 +849,7 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some', margin: '120px' }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 rounded-[34px] border border-[var(--wl-line)] bg-[var(--wl-surface)] overflow-hidden flex flex-col justify-between"
+            className="lg:col-span-6 rounded-[34px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] overflow-hidden flex flex-col justify-between shadow-[0_16px_44px_-28px_rgba(11,28,18,0.12)]"
           >
             <div className="p-4 pb-0">
               <img
@@ -886,7 +891,7 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some', margin: '120px' }}
             transition={{ duration: 0.65, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 rounded-[34px] border border-[var(--wl-line)] bg-[var(--wl-surface)] overflow-hidden flex flex-col justify-between"
+            className="lg:col-span-6 rounded-[34px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] overflow-hidden flex flex-col justify-between shadow-[0_16px_44px_-28px_rgba(11,28,18,0.12)]"
           >
             <div className="p-4 pb-0">
               <img
@@ -897,7 +902,7 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
             </div>
             <div className="p-7 sm:p-9 space-y-5">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--wl-accent)]">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[var(--wl-cobalt-soft)] border border-[var(--wl-cobalt)]/20 px-3 py-1 text-xs font-semibold text-[var(--wl-cobalt)]">
                   <BookOpen className="w-3.5 h-3.5" />
                   Batch Library & Notices
                 </span>
@@ -910,13 +915,14 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
                 Teachers upload lecture handouts and formula sheets directly to their batch. Every enrolled student receives instant notifications and keeps calm catch-up access.
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
-                <span className="rounded-full border border-[var(--wl-line)] bg-[var(--wl-bg)] px-3.5 py-1 text-xs text-[var(--wl-fg)]">
+                <span className="rounded-full border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-bg)] px-3.5 py-1 text-xs text-[var(--wl-fg)]">
                   Batch Notices
                 </span>
-                <span className="rounded-full border border-[var(--wl-line)] bg-[var(--wl-bg)] px-3.5 py-1 text-xs text-[var(--wl-fg)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-bg)] px-3.5 py-1 text-xs text-[var(--wl-fg)]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--wl-cobalt)]" />
                   Course PDFs
                 </span>
-                <span className="rounded-full border border-[var(--wl-line)] bg-[var(--wl-bg)] px-3.5 py-1 text-xs text-[var(--wl-fg)]">
+                <span className="rounded-full border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-bg)] px-3.5 py-1 text-xs text-[var(--wl-fg)]">
                   Invite-Only Cohorts
                 </span>
               </div>
@@ -985,7 +991,7 @@ const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, o
           {/* Framer Mascot Speech Bubble + 3D Kip Showcase (no cluttered pill strips below) */}
           <div className="lg:col-span-5 flex flex-col items-center">
             <div className="mb-2">
-              <div className="rounded-2xl rounded-bl-sm bg-white/12 border border-white/15 backdrop-blur-md px-4 py-3 text-xs sm:text-sm text-[#e8f8ed] max-w-[290px] leading-relaxed">
+              <div className="rounded-2xl rounded-bl-sm bg-white/12 border border-[#60a5fa]/30 backdrop-blur-md px-4 py-3 text-xs sm:text-sm text-[#e8f8ed] max-w-[290px] leading-relaxed">
                 {selected.answer}
               </div>
             </div>
@@ -1040,7 +1046,7 @@ const PlansSection = () => {
     <section id="plans" className="py-16 sm:py-24 px-4 sm:px-8">
       <Motion.div
         {...sectionReveal}
-        className="mx-auto max-w-6xl rounded-[38px] sm:rounded-[48px] border border-[var(--wl-line)] bg-[var(--wl-surface)] px-6 py-14 sm:px-14 sm:py-20"
+        className="mx-auto max-w-6xl rounded-[38px] sm:rounded-[48px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] px-6 py-14 sm:px-14 sm:py-20 shadow-[0_18px_50px_-30px_rgba(11,28,18,0.12)]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5">
@@ -1051,9 +1057,12 @@ const PlansSection = () => {
           </div>
 
           <div className="lg:col-span-6 lg:col-start-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="rounded-[28px] border border-[var(--wl-line)] bg-[var(--wl-bg)] p-7 flex flex-col justify-between space-y-7">
+            <div className="rounded-[28px] border-[1.5px] border-[var(--wl-line)] hover:border-[var(--wl-cobalt)] transition-colors bg-[var(--wl-bg)] p-7 flex flex-col justify-between space-y-7">
               <div className="space-y-3">
-                <div className="text-xs font-semibold text-[var(--wl-muted)]">Starter Batch</div>
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--wl-cobalt)]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--wl-cobalt)]" />
+                  Starter Batch
+                </div>
                 <div className="price-tag text-3xl sm:text-4xl">Free</div>
                 <ul className="pt-3 space-y-2.5 text-xs text-[var(--wl-fg)]">
                   <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Up to 40 students</li>
@@ -1125,7 +1134,7 @@ const FAQSection = () => {
             return (
               <div
                 key={item.q}
-                className="rounded-[24px] border border-[var(--wl-line)] bg-[var(--wl-surface)] px-6 py-5"
+                className="rounded-[24px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] px-6 py-5"
               >
                 <button
                   type="button"
