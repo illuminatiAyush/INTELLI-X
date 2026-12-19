@@ -3,23 +3,24 @@ import * as THREE from 'three';
 
 /**
  * Interactive Three.js 3D Academic Bot Buddy ("Kip").
- * Renders studio-lit ceramic-white & dark-forest-green sculptural 3D geometry
- * with cursor-tracking head/eyes, natural blinks, floating articulated hands,
- * orbiting gyro halo + study sparks, and click/drag/mood reactions.
+ * Grounded & cursor-steady posture with high waving arms, unmistakable natural
+ * eye blinking, floating study slate, and gentle banking during scroll glides.
  */
 export default function Kip3DBuddy({
   isDark = false,
-  mood = 'idle', // 'idle' | 'wave' | 'happy' | 'study' | 'spin'
+  mood = 'wave', // 'wave' | 'idle' | 'happy' | 'study' | 'spin'
   className = '',
   interactive = true,
   scale = 1,
-  onPoke = null,
+  bankAngle = 0, // Subtle lean when gliding between page sections
+  onTap = null,
   ariaLabel = 'Kip 3D Academic Buddy'
 }) {
   const containerRef = useRef(null);
   const moodRef = useRef(mood);
   const isDarkRef = useRef(isDark);
-  const onPokeRef = useRef(onPoke);
+  const bankRef = useRef(bankAngle);
+  const onTapRef = useRef(onTap);
   const triggerBoostRef = useRef(null);
 
   useEffect(() => {
@@ -31,8 +32,12 @@ export default function Kip3DBuddy({
   }, [isDark]);
 
   useEffect(() => {
-    onPokeRef.current = onPoke;
-  }, [onPoke]);
+    bankRef.current = bankAngle;
+  }, [bankAngle]);
+
+  useEffect(() => {
+    onTapRef.current = onTap;
+  }, [onTap]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -48,7 +53,7 @@ export default function Kip3DBuddy({
     } catch {
       container.classList.add('flex', 'items-center', 'justify-center');
       const badge = document.createElement('div');
-      badge.className = 'w-24 h-24 rounded-full bg-[var(--wl-accent)] text-white flex items-center justify-center shadow-lg font-mono text-sm font-bold';
+      badge.className = 'w-20 h-20 rounded-full bg-[var(--wl-accent)] text-white flex items-center justify-center shadow-lg font-mono text-xs font-bold';
       badge.textContent = 'KIP';
       container.appendChild(badge);
       return () => {
@@ -60,7 +65,7 @@ export default function Kip3DBuddy({
     renderer.setPixelRatio(dpr);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.14;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
@@ -68,29 +73,29 @@ export default function Kip3DBuddy({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
-    camera.position.set(0, 0.25, 5.4);
+    camera.position.set(0, 0.2, 5.75);
 
     // ── Studio Lighting Setup ──
-    const hemiLight = new THREE.HemisphereLight(0xf6fff8, 0x112a1c, 1.35);
+    const hemiLight = new THREE.HemisphereLight(0xf6fff8, 0x112a1c, 1.45);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
-    keyLight.position.set(3.2, 4.6, 4.4);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(3.0, 4.5, 4.5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x4ade80, 1.55);
+    const rimLight = new THREE.DirectionalLight(0x4ade80, 1.5);
     rimLight.position.set(-4.0, 2.4, -3.2);
     scene.add(rimLight);
 
-    const fillLight = new THREE.PointLight(0x86efac, 1.1, 14);
-    fillLight.position.set(0, -1.8, 2.8);
+    const fillLight = new THREE.PointLight(0x86efac, 1.0, 14);
+    fillLight.position.set(0, -1.6, 3.0);
     scene.add(fillLight);
 
-    // ── PBR Materials (Ceramic White + Forest Green + Glossy Obsidian Visor) ──
+    // ── PBR Materials ──
     const shellMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0xf7faf7),
+      color: new THREE.Color(0xf8fbf8),
       roughness: 0.18,
-      metalness: 0.06,
+      metalness: 0.05,
       clearcoat: 0.92,
       clearcoatRoughness: 0.12
     });
@@ -98,44 +103,44 @@ export default function Kip3DBuddy({
     const greenMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(0x14532d),
       roughness: 0.24,
-      metalness: 0.16,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.16
+      metalness: 0.15,
+      clearcoat: 0.86,
+      clearcoatRoughness: 0.15
     });
 
-    const trimGoldMat = new THREE.MeshStandardMaterial({
+    const trimMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0x22c55e),
-      roughness: 0.28,
-      metalness: 0.65
+      roughness: 0.26,
+      metalness: 0.6
     });
 
     const visorMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x07170d),
-      roughness: 0.08,
-      metalness: 0.18,
+      color: new THREE.Color(0x06160c),
+      roughness: 0.07,
+      metalness: 0.15,
       clearcoat: 1.0,
       clearcoatRoughness: 0.04
     });
 
     const eyeGlowMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0x86efac),
+      color: new THREE.Color(0xa7f3d0),
       emissive: new THREE.Color(0x4ade80),
-      emissiveIntensity: 2.2,
+      emissiveIntensity: 2.35,
       roughness: 0.1
     });
 
     const cheekMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0x4ade80),
       emissive: new THREE.Color(0x22c55e),
-      emissiveIntensity: 0.65,
+      emissiveIntensity: 0.7,
       transparent: true,
-      opacity: 0.65
+      opacity: 0.7
     });
 
     const sparkMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0x166534),
       emissive: new THREE.Color(0x4ade80),
-      emissiveIntensity: 1.2,
+      emissiveIntensity: 1.35,
       roughness: 0.2
     });
 
@@ -146,14 +151,14 @@ export default function Kip3DBuddy({
         greenMat.color.setHex(0x15803d);
         eyeGlowMat.color.setHex(0xbef264);
         eyeGlowMat.emissive.setHex(0x86efac);
-        eyeGlowMat.emissiveIntensity = 2.6;
+        eyeGlowMat.emissiveIntensity = 2.65;
         rimLight.intensity = 1.9;
       } else {
-        shellMat.color.setHex(0xf9fbf9);
+        shellMat.color.setHex(0xfafcfa);
         greenMat.color.setHex(0x14532d);
-        eyeGlowMat.color.setHex(0x86efac);
+        eyeGlowMat.color.setHex(0xa7f3d0);
         eyeGlowMat.emissive.setHex(0x4ade80);
-        eyeGlowMat.emissiveIntensity = 2.1;
+        eyeGlowMat.emissiveIntensity = 2.25;
         rimLight.intensity = 1.45;
       }
     };
@@ -167,91 +172,86 @@ export default function Kip3DBuddy({
     const botGroup = new THREE.Group();
     rootGroup.add(botGroup);
 
-    // 1. Torso Capsule (Forest green outer mantle + white chest badge)
-    const torsoGeo = new THREE.CapsuleGeometry(0.46, 0.36, 16, 32);
-    const torso = new THREE.Mesh(torsoGeo, greenMat);
+    // 1. Torso
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.44, 0.36, 16, 32), greenMat);
     torso.position.set(0, -0.58, 0);
     botGroup.add(torso);
 
-    const collarGeo = new THREE.TorusGeometry(0.36, 0.055, 16, 48);
-    const collar = new THREE.Mesh(collarGeo, trimGoldMat);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.052, 16, 48), trimMat);
     collar.rotation.x = Math.PI / 2;
     collar.position.set(0, -0.22, 0);
     botGroup.add(collar);
 
-    const chestCoreGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.06, 24);
-    const chestCore = new THREE.Mesh(chestCoreGeo, eyeGlowMat);
+    const chestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 24), eyeGlowMat);
     chestCore.rotation.x = Math.PI / 2;
-    chestCore.position.set(0, -0.52, 0.45);
+    chestCore.position.set(0, -0.52, 0.43);
     botGroup.add(chestCore);
 
-    // 2. Head Assembly (tracks pointer)
+    // 2. Head Assembly (tracks arrow stably)
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 0.34, 0);
     botGroup.add(headGroup);
 
-    // Main ceramic white rounded head
-    const headShellGeo = new THREE.SphereGeometry(0.76, 48, 36);
+    const headShellGeo = new THREE.SphereGeometry(0.75, 48, 36);
     headShellGeo.scale(1.12, 0.92, 0.95);
-    const headShell = new THREE.Mesh(headShellGeo, shellMat);
-    headGroup.add(headShell);
+    headGroup.add(new THREE.Mesh(headShellGeo, shellMat));
 
-    // Dark green crown cap curving over top
-    const hoodGeo = new THREE.SphereGeometry(0.785, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.48);
+    const hoodGeo = new THREE.SphereGeometry(0.775, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.48);
     hoodGeo.scale(1.12, 0.92, 0.96);
     const hood = new THREE.Mesh(hoodGeo, greenMat);
     hood.rotation.x = -0.14;
     headGroup.add(hood);
 
     // Ear pods
-    const earGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.16, 28);
-    const earRingGeo = new THREE.TorusGeometry(0.2, 0.03, 12, 32);
+    const earGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.15, 28);
+    const earRingGeo = new THREE.TorusGeometry(0.19, 0.028, 12, 32);
     const leftEar = new THREE.Mesh(earGeo, greenMat);
     leftEar.rotation.z = Math.PI / 2;
-    leftEar.position.set(-0.88, 0.02, 0);
+    leftEar.position.set(-0.86, 0.02, 0);
     headGroup.add(leftEar);
 
-    const leftEarRing = new THREE.Mesh(earRingGeo, trimGoldMat);
+    const leftEarRing = new THREE.Mesh(earRingGeo, trimMat);
     leftEarRing.rotation.y = Math.PI / 2;
-    leftEarRing.position.set(-0.96, 0.02, 0);
+    leftEarRing.position.set(-0.94, 0.02, 0);
     headGroup.add(leftEarRing);
 
     const rightEar = leftEar.clone();
-    rightEar.position.set(0.88, 0.02, 0);
+    rightEar.position.set(0.86, 0.02, 0);
     headGroup.add(rightEar);
 
     const rightEarRing = leftEarRing.clone();
-    rightEarRing.position.set(0.96, 0.02, 0);
+    rightEarRing.position.set(0.94, 0.02, 0);
     headGroup.add(rightEarRing);
 
-    // Glossy obsidian face visor
-    const visorGeo = new THREE.SphereGeometry(0.68, 40, 28);
+    // Visor
+    const visorGeo = new THREE.SphereGeometry(0.67, 40, 28);
     visorGeo.scale(1.06, 0.72, 0.7);
     const visor = new THREE.Mesh(visorGeo, visorMat);
     visor.position.set(0, -0.02, 0.34);
     headGroup.add(visor);
 
-    // Luminous pill eyes
-    const eyeGeo = new THREE.CapsuleGeometry(0.068, 0.12, 12, 20);
+    // Eye Group (pivots cleanly + stretches on blink)
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(0, 0.03, 0.81);
+    headGroup.add(eyeGroup);
+
+    const eyeGeo = new THREE.CapsuleGeometry(0.072, 0.14, 12, 20);
     const leftEye = new THREE.Mesh(eyeGeo, eyeGlowMat);
-    leftEye.position.set(-0.22, 0.03, 0.81);
-    headGroup.add(leftEye);
+    leftEye.position.set(-0.22, 0, 0);
+    eyeGroup.add(leftEye);
 
     const rightEye = new THREE.Mesh(eyeGeo, eyeGlowMat);
-    rightEye.position.set(0.22, 0.03, 0.81);
-    headGroup.add(rightEye);
+    rightEye.position.set(0.22, 0, 0);
+    eyeGroup.add(rightEye);
 
-    // Warm subtle smile arc
+    // Warm smile
     const smileCurve = new THREE.QuadraticBezierCurve3(
       new THREE.Vector3(-0.14, -0.14, 0.79),
       new THREE.Vector3(0, -0.22, 0.82),
       new THREE.Vector3(0.14, -0.14, 0.79)
     );
-    const smileGeo = new THREE.TubeGeometry(smileCurve, 16, 0.02, 8, false);
-    const smile = new THREE.Mesh(smileGeo, eyeGlowMat);
-    headGroup.add(smile);
+    headGroup.add(new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 16, 0.021, 8, false), eyeGlowMat));
 
-    // Subtle cheek glow dots
     const cheekGeo = new THREE.SphereGeometry(0.045, 16, 16);
     const leftCheek = new THREE.Mesh(cheekGeo, cheekMat);
     leftCheek.scale.set(1.4, 0.8, 0.5);
@@ -262,80 +262,80 @@ export default function Kip3DBuddy({
     rightCheek.position.set(0.38, -0.09, 0.73);
     headGroup.add(rightCheek);
 
-    // Top antenna + floating glow orb
-    const stemGeo = new THREE.CylinderGeometry(0.028, 0.04, 0.34, 16);
-    const stem = new THREE.Mesh(stemGeo, greenMat);
-    stem.position.set(0, 0.85, -0.04);
+    // Antenna
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.34, 16), greenMat);
+    stem.position.set(0, 0.84, -0.04);
     headGroup.add(stem);
 
-    const bulbGeo = new THREE.SphereGeometry(0.095, 24, 24);
-    const bulb = new THREE.Mesh(bulbGeo, eyeGlowMat);
-    bulb.position.set(0, 1.05, -0.04);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 24, 24), eyeGlowMat);
+    bulb.position.set(0, 1.04, -0.04);
     headGroup.add(bulb);
 
-    // 3. Articulated Floating Hands
-    const handGeo = new THREE.CapsuleGeometry(0.125, 0.16, 14, 24);
-    const leftArm = new THREE.Group();
-    leftArm.position.set(-0.76, -0.52, 0.08);
-    const leftHand = new THREE.Mesh(handGeo, shellMat);
-    leftHand.rotation.z = 0.25;
-    leftArm.add(leftHand);
-    const leftCuff = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 10, 24), greenMat);
+    // 3. Articulated Shoulder + Forearm + Rounded Hand (waves clearly above shoulder!)
+    const armSegmentGeo = new THREE.CapsuleGeometry(0.105, 0.28, 14, 24);
+    const palmGeo = new THREE.SphereGeometry(0.135, 20, 20);
+    const cuffGeo = new THREE.TorusGeometry(0.11, 0.025, 10, 24);
+
+    // Left Arm
+    const leftShoulder = new THREE.Group();
+    leftShoulder.position.set(-0.66, -0.16, 0.08);
+    const leftArmMesh = new THREE.Mesh(armSegmentGeo, shellMat);
+    leftArmMesh.position.set(-0.04, -0.26, 0);
+    const leftPalm = new THREE.Mesh(palmGeo, shellMat);
+    leftPalm.position.set(-0.04, -0.46, 0);
+    const leftCuff = new THREE.Mesh(cuffGeo, greenMat);
     leftCuff.rotation.x = Math.PI / 2;
-    leftCuff.position.y = 0.05;
-    leftArm.add(leftCuff);
-    botGroup.add(leftArm);
+    leftCuff.position.set(-0.04, -0.14, 0);
+    leftShoulder.add(leftArmMesh, leftPalm, leftCuff);
+    botGroup.add(leftShoulder);
 
-    const rightArm = new THREE.Group();
-    rightArm.position.set(0.76, -0.52, 0.08);
-    const rightHand = new THREE.Mesh(handGeo, shellMat);
-    rightHand.rotation.z = -0.25;
-    rightArm.add(rightHand);
-    const rightCuff = leftCuff.clone();
-    rightArm.add(rightCuff);
-    botGroup.add(rightArm);
+    // Right Arm (pivots high above shoulder/head level!)
+    const rightShoulder = new THREE.Group();
+    rightShoulder.position.set(0.66, -0.16, 0.08);
+    const rightArmMesh = new THREE.Mesh(armSegmentGeo, shellMat);
+    rightArmMesh.position.set(0.04, -0.26, 0);
+    const rightPalm = new THREE.Mesh(palmGeo, shellMat);
+    rightPalm.position.set(0.04, -0.46, 0);
+    const rightCuff = new THREE.Mesh(cuffGeo, greenMat);
+    rightCuff.rotation.x = Math.PI / 2;
+    rightCuff.position.set(0.04, -0.14, 0);
+    rightShoulder.add(rightArmMesh, rightPalm, rightCuff);
+    botGroup.add(rightShoulder);
 
-    // Floating holographic study slate when in 'study' mood
+    // Study Tablet
     const slateGroup = new THREE.Group();
     slateGroup.position.set(1.06, -0.22, 0.42);
-    const slateBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.62, 0.045),
-      greenMat
-    );
-    const slateScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.38, 0.52),
-      eyeGlowMat
-    );
+    const slateBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.045), greenMat);
+    const slateScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.52), eyeGlowMat);
     slateScreen.position.z = 0.025;
     slateGroup.add(slateBody, slateScreen);
     slateGroup.scale.setScalar(0.001);
     botGroup.add(slateGroup);
 
-    // 4. Orbiting Gyro Halo & Knowledge Sparks
-    const haloRingGeo = new THREE.TorusGeometry(1.38, 0.016, 12, 80);
-    const haloRing = new THREE.Mesh(haloRingGeo, trimGoldMat);
+    // 4. Orbiting Halo & Sparks
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.015, 12, 80), trimMat);
     haloRing.rotation.x = 1.24;
-    haloRing.rotation.y = 0.22;
+    haloRing.rotation.y = 0.18;
     rootGroup.add(haloRing);
 
     const sparkGroup = new THREE.Group();
     rootGroup.add(sparkGroup);
     const sparkMeshes = [];
-    const sparkGeo = new THREE.SphereGeometry(0.06, 16, 16);
+    const sparkGeo = new THREE.SphereGeometry(0.058, 16, 16);
     for (let i = 0; i < 3; i++) {
       const m = new THREE.Mesh(sparkGeo, sparkMat);
       sparkGroup.add(m);
       sparkMeshes.push(m);
     }
 
-    // Soft hover shadow disc beneath bot
+    // Soft ground shadow
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = 128;
     shadowCanvas.height = 128;
     const sCtx = shadowCanvas.getContext('2d');
     if (sCtx) {
       const grad = sCtx.createRadialGradient(64, 64, 8, 64, 64, 60);
-      grad.addColorStop(0, 'rgba(20, 83, 45, 0.34)');
+      grad.addColorStop(0, 'rgba(20, 83, 45, 0.3)');
       grad.addColorStop(1, 'rgba(20, 83, 45, 0)');
       sCtx.fillStyle = grad;
       sCtx.fillRect(0, 0, 128, 128);
@@ -343,25 +343,25 @@ export default function Kip3DBuddy({
     const shadowTex = new THREE.CanvasTexture(shadowCanvas);
     const shadowMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1.85, 1.85),
-      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.7, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.65, depthWrite: false })
     );
     shadowMesh.rotation.x = -Math.PI / 2;
     shadowMesh.position.set(0, -1.38, 0);
     rootGroup.add(shadowMesh);
 
-    // ── Interaction State (Pointer Tracking, Drag Spin, Click Jump & Wave) ──
+    // ── Stable Pointer Tracking & Click Recognition (Drag doesn't hijack tap) ──
     const pointerTarget = { x: 0, y: 0 };
     const pointerCurrent = { x: 0, y: 0 };
-    let dragging = false;
-    let dragStartX = 0;
-    let userYawOffset = 0;
+    let pointerDownPos = null;
     let boostTimer = 0;
     let isVisible = true;
     let animId = 0;
-    let nextBlinkAt = 2.4;
+    let nextBlinkAt = 1.4;
+    let doubleBlinkQueued = false;
+    let smoothBank = 0;
 
     triggerBoostRef.current = () => {
-      boostTimer = 1.65;
+      boostTimer = 1.4;
     };
 
     const handleWindowPointerMove = (e) => {
@@ -370,25 +370,18 @@ export default function Kip3DBuddy({
       const ny = -(e.clientY / window.innerHeight) * 2 + 1;
       pointerTarget.x = Math.max(-1, Math.min(1, nx));
       pointerTarget.y = Math.max(-1, Math.min(1, ny));
-      if (dragging) {
-        userYawOffset += (e.clientX - dragStartX) * 0.012;
-        dragStartX = e.clientX;
-      }
     };
 
     const handlePointerDown = (e) => {
-      if (!interactive) return;
-      dragging = true;
-      dragStartX = e.clientX;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
     };
 
-    const handlePointerUp = () => {
-      dragging = false;
-    };
-
-    const handleClick = () => {
-      boostTimer = 1.8;
-      if (onPokeRef.current) onPokeRef.current();
+    const handleClick = (e) => {
+      if (pointerDownPos && Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 12) {
+        return;
+      }
+      boostTimer = 1.5;
+      if (onTapRef.current) onTapRef.current();
     };
 
     const handleResize = () => {
@@ -408,17 +401,15 @@ export default function Kip3DBuddy({
       ([entry]) => {
         isVisible = entry.isIntersecting;
       },
-      { threshold: 0.02 }
+      { threshold: 0.01 }
     );
     intObs.observe(container);
 
     const domEl = renderer.domElement;
     window.addEventListener('pointermove', handleWindowPointerMove, { passive: true });
-    window.addEventListener('pointerup', handlePointerUp, { passive: true });
     domEl.addEventListener('pointerdown', handlePointerDown);
     domEl.addEventListener('click', handleClick);
 
-    // ── Animation Loop ──
     const clock = new THREE.Clock();
     const animate = () => {
       animId = requestAnimationFrame(animate);
@@ -430,89 +421,99 @@ export default function Kip3DBuddy({
       syncThemePalette();
 
       if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
-      const boostFactor = boostTimer > 0 ? Math.sin((boostTimer / 1.8) * Math.PI) : 0;
+      const boostFactor = boostTimer > 0 ? Math.sin((boostTimer / 1.5) * Math.PI) : 0;
 
-      // Gently spring back drag yaw when not dragging
-      if (!dragging) {
-        userYawOffset *= Math.pow(0.06, dt);
-      }
+      // Damped, rock-solid cursor tracking (no overshoot or wobble!)
+      const followRate = Math.min(1, dt * 4.5);
+      pointerCurrent.x += (pointerTarget.x - pointerCurrent.x) * followRate;
+      pointerCurrent.y += (pointerTarget.y - pointerCurrent.y) * followRate;
 
-      // Smooth cursor follow
-      pointerCurrent.x += (pointerTarget.x - pointerCurrent.x) * Math.min(1, dt * 6.5);
-      pointerCurrent.y += (pointerTarget.y - pointerCurrent.y) * Math.min(1, dt * 6.5);
+      // Smooth bank lean during section transitions
+      smoothBank += (bankRef.current - smoothBank) * Math.min(1, dt * 4.0);
 
-      // Vertical hover breathing + joyful hop on click/happy
-      const jumpArc =
-        currentMood === 'happy'
-          ? Math.abs(Math.sin(t * 5.2)) * 0.16
-          : boostFactor * 0.24;
-      const hoverY = Math.sin(t * 1.9) * 0.09 + jumpArc;
+      // Calm breathing float + gentle tap bounce
+      const happyHop = currentMood === 'happy' ? Math.abs(Math.sin(t * 4.6)) * 0.12 : 0;
+      const hoverY = Math.sin(t * 1.7) * 0.075 + boostFactor * 0.18 + happyHop;
       botGroup.position.y = hoverY;
-      shadowMesh.scale.setScalar(1 - hoverY * 0.45);
-      shadowMesh.material.opacity = Math.max(0.25, 0.72 - hoverY * 0.6);
+      shadowMesh.scale.setScalar(1 - hoverY * 0.35);
+      shadowMesh.material.opacity = Math.max(0.25, 0.65 - hoverY * 0.5);
 
-      // Head tracking + subtle curiosity tilt
-      const moodSpin = currentMood === 'spin' ? t * 2.2 : 0;
-      botGroup.rotation.y = userYawOffset + pointerCurrent.x * 0.24 + moodSpin;
-      headGroup.rotation.y = pointerCurrent.x * 0.36;
-      headGroup.rotation.x = -pointerCurrent.y * 0.22 + Math.sin(t * 1.4) * 0.03;
-      headGroup.rotation.z =
-        currentMood === 'wave' || boostFactor > 0.1
-          ? Math.sin(t * 6.0) * 0.08
-          : -pointerCurrent.x * 0.08;
+      // Steady body, natural head & eye arrow tracking
+      const spinYaw = currentMood === 'spin' ? t * 1.8 : 0;
+      botGroup.rotation.y = pointerCurrent.x * 0.14 + spinYaw;
+      botGroup.rotation.z = smoothBank * 0.16;
 
-      // Blink cycle every ~3.4s
+      headGroup.rotation.y = pointerCurrent.x * 0.28;
+      headGroup.rotation.x = -pointerCurrent.y * 0.16;
+      headGroup.rotation.z = -pointerCurrent.x * 0.04;
+
+      // Subtle eye shift inside visor toward arrow
+      eyeGroup.position.x = pointerCurrent.x * 0.055;
+      eyeGroup.position.y = 0.03 + pointerCurrent.y * 0.035;
+
+      // Unmistakable Eye Blink Cycle (with occasional playful double-blink)
       let eyeScaleY = 1;
-      if (t > nextBlinkAt) {
-        const blinkProgress = (t - nextBlinkAt) / 0.16;
-        if (blinkProgress < 1) {
-          eyeScaleY = Math.max(0.08, Math.abs(Math.cos(blinkProgress * Math.PI)));
+      if (t >= nextBlinkAt) {
+        const blinkDur = 0.19;
+        const progress = (t - nextBlinkAt) / blinkDur;
+        if (progress < 1) {
+          // Smooth close down to 0.05 and open back up
+          eyeScaleY = Math.max(0.05, Math.abs(Math.cos(progress * Math.PI)));
+        } else if (doubleBlinkQueued) {
+          doubleBlinkQueued = false;
+          nextBlinkAt = t + 0.14;
         } else {
-          nextBlinkAt = t + 2.7 + Math.random() * 2.0;
+          doubleBlinkQueued = Math.random() < 0.35;
+          nextBlinkAt = t + 2.2 + Math.random() * 1.6;
         }
       }
-      const moodWide = currentMood === 'happy' || boostFactor > 0.2 ? 1.16 : 1;
-      leftEye.scale.set(moodWide, eyeScaleY * moodWide, 1);
-      rightEye.scale.set(moodWide, eyeScaleY * moodWide, 1);
+      const eyeOpenScale = currentMood === 'happy' || boostFactor > 0.2 ? 1.12 : 1;
+      leftEye.scale.set(eyeOpenScale, eyeScaleY * eyeOpenScale, 1);
+      rightEye.scale.set(eyeOpenScale, eyeScaleY * eyeOpenScale, 1);
 
-      // Articulated hands: subtle idle float OR enthusiastic wave
-      const isWaving = currentMood === 'wave' || currentMood === 'happy' || boostFactor > 0.15;
-      leftArm.position.y = -0.52 + Math.sin(t * 2.3 + 0.8) * 0.055;
-      leftArm.rotation.z = Math.sin(t * 1.8) * 0.08;
-
-      if (isWaving) {
-        rightArm.position.set(0.84, -0.05 + Math.sin(t * 9.0) * 0.06, 0.22);
-        rightArm.rotation.z = -1.15 + Math.sin(t * 9.0) * 0.32;
+      // ── HIGH WAVING ARMS! ──
+      // Pivot shoulders upright (> 2.2 rad raises arm cleanly above head/ear line!)
+      const isRightWaveHigh =
+        currentMood === 'wave' || currentMood === 'happy' || currentMood === 'idle' || boostFactor > 0.05;
+      if (isRightWaveHigh) {
+        const waveSwing = Math.sin(t * 6.2) * 0.34;
+        rightShoulder.rotation.z = 2.42 + waveSwing; // Raised HIGH above shoulder!
+        rightShoulder.rotation.x = -0.25;
       } else if (currentMood === 'study') {
-        rightArm.position.set(0.76, -0.44 + Math.sin(t * 2.2) * 0.04, 0.26);
-        rightArm.rotation.z = -0.42;
+        rightShoulder.rotation.z = 0.72 + Math.sin(t * 2.2) * 0.06;
+        rightShoulder.rotation.x = -0.5;
       } else {
-        rightArm.position.set(0.76, -0.52 + Math.sin(t * 2.3) * 0.055, 0.08);
-        rightArm.rotation.z = -Math.sin(t * 1.8) * 0.08;
+        rightShoulder.rotation.z = 0.25 + Math.sin(t * 2.0) * 0.08;
+        rightShoulder.rotation.x = 0;
       }
 
-      // Study tablet appear/disappear cleanly
-      const targetSlateScale = currentMood === 'study' ? 1 : 0.001;
-      const nextSlate = slateGroup.scale.x + (targetSlateScale - slateGroup.scale.x) * Math.min(1, dt * 8);
-      slateGroup.scale.setScalar(nextSlate);
-      slateGroup.position.y = -0.22 + Math.sin(t * 2.4) * 0.06;
-      slateGroup.rotation.y = -0.45 + Math.sin(t * 1.5) * 0.12;
+      if (currentMood === 'happy' || boostFactor > 0.15) {
+        // Both hands wave high in celebration!
+        leftShoulder.rotation.z = -2.35 - Math.sin(t * 6.2 + 0.6) * 0.32;
+        leftShoulder.rotation.x = -0.25;
+      } else {
+        // Friendly subtle left arm poise
+        leftShoulder.rotation.z = -0.45 + Math.sin(t * 2.0 + 0.8) * 0.1;
+        leftShoulder.rotation.x = -0.1;
+      }
 
-      // Halo ring & orbiting sparks speed up on interaction
-      const orbitSpeed = 0.9 + boostFactor * 3.2;
-      haloRing.rotation.z += dt * (0.28 + boostFactor * 1.5);
-      haloRing.rotation.x = 1.24 + Math.sin(t * 0.9) * 0.06;
+      // Study tablet appear/disappear
+      const targetSlate = currentMood === 'study' ? 1 : 0.001;
+      const curSlate = slateGroup.scale.x + (targetSlate - slateGroup.scale.x) * Math.min(1, dt * 7);
+      slateGroup.scale.setScalar(curSlate);
+      slateGroup.position.y = -0.2 + Math.sin(t * 2.2) * 0.05;
+      slateGroup.rotation.y = -0.45 + Math.sin(t * 1.4) * 0.1;
+
+      // Halo & sparks
+      const orbitSpeed = 0.85 + boostFactor * 2.8;
+      haloRing.rotation.z += dt * (0.25 + boostFactor * 1.2);
+      haloRing.rotation.x = 1.24 + Math.sin(t * 0.8) * 0.05;
 
       sparkMeshes.forEach((m, idx) => {
         const angle = t * orbitSpeed + (idx * Math.PI * 2) / 3;
-        const radius = 1.38 + Math.sin(t * 2 + idx) * 0.08;
-        m.position.set(
-          Math.cos(angle) * radius,
-          Math.sin(angle * 1.3) * 0.38,
-          Math.sin(angle) * radius * 0.65
-        );
-        const s = 0.8 + Math.sin(t * 4 + idx) * 0.25 + boostFactor * 0.4;
-        m.scale.setScalar(s);
+        const r = 1.36 + Math.sin(t * 1.8 + idx) * 0.06;
+        m.position.set(Math.cos(angle) * r, Math.sin(angle * 1.2) * 0.34, Math.sin(angle) * r * 0.65);
+        m.scale.setScalar(0.85 + Math.sin(t * 3.6 + idx) * 0.2 + boostFactor * 0.35);
       });
 
       renderer.render(scene, camera);
@@ -525,7 +526,6 @@ export default function Kip3DBuddy({
       resizeObs.disconnect();
       intObs.disconnect();
       window.removeEventListener('pointermove', handleWindowPointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
       domEl.removeEventListener('pointerdown', handlePointerDown);
       domEl.removeEventListener('click', handleClick);
 
@@ -547,10 +547,18 @@ export default function Kip3DBuddy({
   return (
     <div
       ref={containerRef}
-      role="img"
+      role="button"
+      tabIndex={0}
       aria-label={ariaLabel}
       onClick={() => triggerBoostRef.current?.()}
-      className={`select-none cursor-grab active:cursor-grabbing ${className}`}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerBoostRef.current?.();
+          onTapRef.current?.();
+        }
+      }}
+      className={`select-none cursor-pointer focus:outline-none ${className}`}
     />
   );
 }
