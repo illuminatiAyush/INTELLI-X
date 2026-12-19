@@ -12,14 +12,12 @@ export default function Kip3DBuddy({
   className = '',
   interactive = true,
   scale = 1,
-  bankAngle = 0, // Subtle lean when gliding between page sections
   onTap = null,
   ariaLabel = 'Kip 3D Academic Buddy'
 }) {
   const containerRef = useRef(null);
   const moodRef = useRef(mood);
   const isDarkRef = useRef(isDark);
-  const bankRef = useRef(bankAngle);
   const onTapRef = useRef(onTap);
   const triggerBoostRef = useRef(null);
 
@@ -30,10 +28,6 @@ export default function Kip3DBuddy({
   useEffect(() => {
     isDarkRef.current = isDark;
   }, [isDark]);
-
-  useEffect(() => {
-    bankRef.current = bankAngle;
-  }, [bankAngle]);
 
   useEffect(() => {
     onTapRef.current = onTap;
@@ -358,7 +352,6 @@ export default function Kip3DBuddy({
     let animId = 0;
     let nextBlinkAt = 1.4;
     let doubleBlinkQueued = false;
-    let smoothBank = 0;
 
     triggerBoostRef.current = () => {
       boostTimer = 1.4;
@@ -384,13 +377,20 @@ export default function Kip3DBuddy({
       if (onTapRef.current) onTapRef.current();
     };
 
+    let lastWidth = 0;
+    let lastHeight = 0;
+
     const handleResize = () => {
       if (!container) return;
-      const w = container.clientWidth || 1;
-      const h = container.clientHeight || 1;
+      const w = Math.round(container.clientWidth || 1);
+      const h = Math.round(container.clientHeight || 1);
+      if (Math.abs(w - lastWidth) < 2 && Math.abs(h - lastHeight) < 2) return;
+      lastWidth = w;
+      lastHeight = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      renderer.render(scene, camera);
     };
 
     const resizeObs = new ResizeObserver(handleResize);
@@ -428,9 +428,6 @@ export default function Kip3DBuddy({
       pointerCurrent.x += (pointerTarget.x - pointerCurrent.x) * followRate;
       pointerCurrent.y += (pointerTarget.y - pointerCurrent.y) * followRate;
 
-      // Smooth bank lean during section transitions
-      smoothBank += (bankRef.current - smoothBank) * Math.min(1, dt * 4.0);
-
       // Calm breathing float + gentle tap bounce
       const happyHop = currentMood === 'happy' ? Math.abs(Math.sin(t * 4.6)) * 0.12 : 0;
       const hoverY = Math.sin(t * 1.7) * 0.075 + boostFactor * 0.18 + happyHop;
@@ -441,7 +438,7 @@ export default function Kip3DBuddy({
       // Steady body, natural head & eye arrow tracking
       const spinYaw = currentMood === 'spin' ? t * 1.8 : 0;
       botGroup.rotation.y = pointerCurrent.x * 0.14 + spinYaw;
-      botGroup.rotation.z = smoothBank * 0.16;
+      botGroup.rotation.z = 0;
 
       headGroup.rotation.y = pointerCurrent.x * 0.28;
       headGroup.rotation.x = -pointerCurrent.y * 0.16;

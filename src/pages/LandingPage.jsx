@@ -1,18 +1,12 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
-  Check,
   ChevronDown,
   Sun,
   Moon,
-  Phone,
-  BookOpen,
-  Sparkles,
   Send,
   X,
-  Layers,
-  CheckCircle2,
-  Clock
+  Layers
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
@@ -38,16 +32,11 @@ function RollText({ children, icon: Icon, className = '' }) {
   );
 }
 
-// ── INTERACTIVE DRIFTING ASCII FIELD ──
-const ASCII_CHARS = ' .·:-=+*#@';
+// ── SUBTLE DRIFTING ASCII FIELD (Hero only, whisper-quiet) ──
+const ASCII_CHARS = ' .·:-=+*';
 
-function AsciiField({ hollow = 0.25, opacity = 0.78, isButtonHovered = false }) {
+function AsciiField({ opacity = 0.55 }) {
   const canvasRef = useRef(null);
-  const isHoveredRef = useRef(isButtonHovered);
-
-  useEffect(() => {
-    isHoveredRef.current = isButtonHovered;
-  }, [isButtonHovered]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -56,13 +45,11 @@ function AsciiField({ hollow = 0.25, opacity = 0.78, isButtonHovered = false }) 
     if (!ctx) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const mouse = { x: -9999, y: -9999 };
     let width = 0;
     let height = 0;
     let animId = 0;
     let lastTime = 0;
     let isIntersecting = true;
-    let lastScrollTime = -1e9;
     let asciiRgb = '20 83 45';
     const colorCache = new Map();
 
@@ -90,54 +77,20 @@ function AsciiField({ hollow = 0.25, opacity = 0.78, isButtonHovered = false }) 
       ctx.textBaseline = 'top';
       const midX = width / 2 || 1;
 
-      for (let y = 0; y < height; y += 16) {
-        const rowFade = Math.max(0, 1 - y / (0.95 * height));
-        for (let x = 0; x < width; x += 14) {
+      for (let y = 0; y < height; y += 18) {
+        const rowFade = Math.max(0, 1 - y / (0.92 * height));
+        for (let x = 0; x < width; x += 16) {
           const wave =
-            (Math.sin(0.04 * x + 0.0004 * time) +
-              Math.sin(0.065 * y - 0.0003 * time) +
-              Math.sin((x - y) * 0.025 + 0.0005 * time)) /
+            (Math.sin(0.035 * x + 0.00035 * time) +
+              Math.sin(0.06 * y - 0.00028 * time) +
+              Math.sin((x - y) * 0.02 + 0.0004 * time)) /
             3;
-
-          let hollowFactor = Math.min(1, Math.max(0, (Math.abs(x - midX) / midX - hollow) / 0.45));
-          if (isHoveredRef.current) hollowFactor *= 0.35;
-
-          const distToMouse = Math.hypot(x - mouse.x, y - mouse.y);
-          const effectiveRadius = isHoveredRef.current ? 55 : 120;
-          const mouseInfluence =
-            distToMouse < effectiveRadius
-              ? Math.pow(1 - distToMouse / effectiveRadius, 1.35) * (isHoveredRef.current ? 0.15 : 0.6)
-              : 0;
-
-          const intensity =
-            (((wave + 1) / 2) * hollowFactor * rowFade + 0.35 * mouseInfluence) *
-            (isHoveredRef.current ? 0.35 : 1);
+          const hollowFactor = Math.min(1, Math.max(0, (Math.abs(x - midX) / midX - 0.3) / 0.45));
+          const intensity = ((wave + 1) / 2) * hollowFactor * rowFade;
           const charIndex = Math.min(ASCII_CHARS.length - 1, Math.floor(intensity * ASCII_CHARS.length));
-
-          if (charIndex !== 0 || mouseInfluence > 0.05) {
-            const finalCharIdx = Math.max(charIndex, mouseInfluence > 0.35 ? 5 : mouseInfluence > 0.1 ? 2 : 1);
-            const baseAlpha = (0.1 + (finalCharIdx / ASCII_CHARS.length) * 0.3) * (isHoveredRef.current ? 0.45 : 1);
-            const hoverAlpha = 0.22 * mouseInfluence * (isHoveredRef.current ? 0.2 : 1);
-            const alpha = Math.min(0.75, baseAlpha + hoverAlpha);
-
-            if (mouseInfluence > 0.06 && !isHoveredRef.current) {
-              const root = canvas.closest('.landing-page-root') || document.documentElement;
-              const isDarkMode = root.classList.contains('dark');
-              const hue = Math.round(140 + mouseInfluence * 14) % 360;
-              ctx.fillStyle = `hsl(${hue}, 62%, ${isDarkMode ? 68 : 26}%)`;
-            } else {
-              ctx.fillStyle = getColor(alpha);
-            }
-
-            let posX = x;
-            let posY = y;
-            if (mouseInfluence > 0) {
-              const angle = Math.atan2(y - mouse.y, x - mouse.x);
-              const push = Math.sin(mouseInfluence * Math.PI) * 1.4;
-              posX += Math.cos(angle) * push;
-              posY += Math.sin(angle) * push;
-            }
-            ctx.fillText(ASCII_CHARS[finalCharIdx], posX, posY);
+          if (charIndex > 0) {
+            ctx.fillStyle = getColor(0.08 + (charIndex / ASCII_CHARS.length) * 0.24);
+            ctx.fillText(ASCII_CHARS[charIndex], x, y);
           }
         }
       }
@@ -145,8 +98,7 @@ function AsciiField({ hollow = 0.25, opacity = 0.78, isButtonHovered = false }) 
 
     const loop = (time) => {
       animId = requestAnimationFrame(loop);
-      if (!isIntersecting) return;
-      if (time - lastTime < 34 || time - lastScrollTime < 100) return;
+      if (!isIntersecting || time - lastTime < 45) return;
       lastTime = time;
       draw(time);
     };
@@ -162,21 +114,6 @@ function AsciiField({ hollow = 0.25, opacity = 0.78, isButtonHovered = false }) 
       draw(performance.now());
     };
 
-    const handlePointerMove = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-    };
-
-    const handlePointerLeave = () => {
-      mouse.x = -9999;
-      mouse.y = -9999;
-    };
-
-    const handleScroll = () => {
-      lastScrollTime = performance.now();
-    };
-
     updateColor();
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(canvas);
@@ -184,15 +121,10 @@ function AsciiField({ hollow = 0.25, opacity = 0.78, isButtonHovered = false }) 
       isIntersecting = entry.isIntersecting;
     });
     intersectionObserver.observe(canvas);
-
     handleResize();
+
     if (!prefersReducedMotion) {
-      window.addEventListener('pointermove', handlePointerMove, { passive: true });
-      window.addEventListener('pointerleave', handlePointerLeave, { passive: true });
-      window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
       animId = requestAnimationFrame(loop);
-    } else {
-      draw(0);
     }
 
     const rootEl = canvas.closest('.landing-page-root') || document.documentElement;
@@ -207,11 +139,8 @@ function AsciiField({ hollow = 0.25, opacity = 0.78, isButtonHovered = false }) 
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       mutationObserver.disconnect();
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerleave', handlePointerLeave);
-      window.removeEventListener('scroll', handleScroll, { capture: true });
     };
-  }, [hollow]);
+  }, []);
 
   return (
     <canvas
@@ -223,7 +152,7 @@ function AsciiField({ hollow = 0.25, opacity = 0.78, isButtonHovered = false }) 
   );
 }
 
-// ── BAYER 4x4 FOOTER DOT WORDMARK WITH COLORFUL PIXELATED HOVER ──
+// ── BAYER 4x4 FOOTER DOT WORDMARK ──
 const BAYER_4X4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
 function DotWordmark({ text = 'IntelliX' }) {
@@ -369,160 +298,78 @@ function DotWordmark({ text = 'IntelliX' }) {
   return <canvas ref={canvasRef} aria-hidden="true" className="block w-full cursor-crosshair" />;
 }
 
-// ── UNIFIED GLIDING 3D KIP ANCHORS ACROSS EVERY SECTION ──
-const KIP_SECTION_ANCHORS = {
-  hero: {
-    id: 'hero',
-    label: 'Hero',
-    mood: 'wave',
-    xVw: 62,
-    yVh: 22,
-    size: 310,
-    side: 'right',
-    greeting: "Hey! I'm Kip, waving right beside you. Tap me anytime if you want help finding something or trying a demo!"
-  },
-  morning: {
-    id: 'morning',
-    label: 'Morning check-in',
-    mood: 'happy',
-    xVw: 9,
-    yVh: 54,
-    size: 210,
-    side: 'left',
-    greeting: 'Welcome to Morning Check-in! Try tapping any student name on the right to see roll call work.'
-  },
-  care: {
-    id: 'care',
-    label: 'Gentle care',
-    mood: 'study',
-    xVw: 10,
-    yVh: 19,
-    size: 215,
-    side: 'left',
-    greeting: 'Notice the quiet space here? When someone dips below 75% attendance, we help faculty call home gently.'
-  },
-  'buddy-stage': {
-    id: 'buddy-stage',
-    label: '3D Studio',
-    mood: 'wave',
-    xVw: 11,
-    yVh: 26,
-    size: 295,
-    side: 'left',
-    greeting: 'Switch my pose right here or ask me to jump anywhere, switch dark mode, or open invite activation.'
-  },
-  week: {
-    id: 'week',
-    label: 'Your week',
-    mood: 'study',
-    xVw: 71,
-    yVh: 16,
-    size: 205,
-    side: 'right',
-    greeting: 'Four steady habits keep an entire week calm — schedule, roll call, study notes, and PDF reports.'
-  },
-  plans: {
-    id: 'plans',
-    label: 'Plans',
-    mood: 'happy',
-    xVw: 11,
-    yVh: 52,
-    size: 210,
-    side: 'left',
-    greeting: 'Starter Batch is free for your first 40 students — zero credit card or clutter.'
-  },
-  faq: {
-    id: 'faq',
-    label: 'Questions',
-    mood: 'wave',
-    xVw: 10,
-    yVh: 50,
-    size: 205,
-    side: 'left',
-    greeting: 'Have a question I did not cover here? Ask me right now!'
-  }
+// ── GLIDING SECTION ANCHORS (GPU translate3d + scale ONLY — zero canvas resize flicker) ──
+const KIP_ANCHORS = {
+  hero: { id: 'hero', label: 'Hero', mood: 'wave', xVw: 66, yVh: 22, scale: 1.15, side: 'right' },
+  morning: { id: 'morning', label: 'Roll call', mood: 'happy', xVw: 9, yVh: 52, scale: 0.78, side: 'left' },
+  care: { id: 'care', label: 'Follow-up', mood: 'study', xVw: 10, yVh: 24, scale: 0.82, side: 'left' },
+  'buddy-stage': { id: 'buddy-stage', label: 'Studio', mood: 'wave', xVw: 12, yVh: 26, scale: 1.12, side: 'left' },
+  plans: { id: 'plans', label: 'Access', mood: 'happy', xVw: 10, yVh: 52, scale: 0.8, side: 'left' },
+  faq: { id: 'faq', label: 'Questions', mood: 'wave', xVw: 10, yVh: 50, scale: 0.78, side: 'left' }
 };
 
-// Helpful intent solver so Kip genuinely helps users navigate & understand IntelliX
 function solveBuddyRequest(rawText, { scrollToSection, toggleTheme, navigate, setMoodOverride }) {
   const q = rawText.toLowerCase().trim();
 
   if (q.includes('dark') || q.includes('light') || q.includes('theme') || q.includes('night')) {
     toggleTheme();
-    return {
-      text: 'Done! I flipped the theme for you. You can switch between calm daytime white and evening pine anytime.',
-      actions: []
-    };
+    return { text: 'Switched the theme for you.', actions: [] };
   }
   if (q.includes('sign in') || q.includes('login') || q.includes('dashboard')) {
     return {
-      text: 'Ready to head inside? I can take you straight to Sign In or Invite Activation.',
+      text: 'Opening your institute portal routes right here.',
       actions: [
-        { label: 'Go to Sign in →', onClick: () => navigate('/login') },
+        { label: 'Sign in →', onClick: () => navigate('/login') },
         { label: 'Activate invite →', onClick: () => navigate('/activate') }
       ]
     };
   }
-  if (q.includes('invite') || q.includes('join') || q.includes('activate') || q.includes('student') && q.includes('add')) {
+  if (q.includes('invite') || q.includes('join') || q.includes('activate')) {
     return {
-      text: 'IntelliX uses invite-only onboarding for safety: Admins create a 6-character code, and students or teachers activate their password in one step.',
-      actions: [{ label: 'Open Invite Activation →', onClick: () => navigate('/activate') }]
+      text: 'Admins issue a 6-character invite code. Students enter it once, choose a password, and land inside their batch.',
+      actions: [{ label: 'Activate invite →', onClick: () => navigate('/activate') }]
     };
   }
   if (q.includes('attendance') || q.includes('roll') || q.includes('morning')) {
     scrollToSection('morning');
     setMoodOverride('happy');
-    return {
-      text: 'Bringing you to Morning Check-in! Tap any student badge there to test Present, Late, and Away toggles.',
-      actions: []
-    };
+    return { text: 'Scrolled to roll call — tap any name to test it.', actions: [] };
   }
   if (q.includes('parent') || q.includes('call') || q.includes('care') || q.includes('pdf') || q.includes('report')) {
     scrollToSection('care');
     setMoodOverride('study');
     return {
-      text: 'Admins and teachers get a Sub-75% watchlist with one-tap Parent Call logging and individual printable PDF reports — parents never need a separate password.',
+      text: 'Students under 75% appear on the watchlist with parent phone actions and printable PDF reports.',
       actions: []
     };
   }
-  if (q.includes('price') || q.includes('free') || q.includes('plan') || q.includes('cost')) {
+  if (q.includes('price') || q.includes('free') || q.includes('plan')) {
     scrollToSection('plans');
     setMoodOverride('happy');
     return {
-      text: 'You can start completely free with Starter Batch (up to 40 students), or grow into Full Academy (₹1,999/mo) for unlimited batches & faculty.',
-      actions: [{ label: 'Try Starter Free →', onClick: () => navigate('/activate') }]
+      text: 'Starter is free up to 40 students. Institute tier unlocks unlimited batches and printable reports.',
+      actions: [{ label: 'Get started →', onClick: () => navigate('/activate') }]
     };
   }
-  if (q.includes('faq') || q.includes('question') || q.includes('privacy') || q.includes('safe')) {
-    scrollToSection('faq');
+  if (q.includes('spin') || q.includes('wave') || q.includes('hi') || q.includes('hello')) {
+    setMoodOverride(q.includes('spin') ? 'spin' : 'wave');
     return {
-      text: 'Every batch, roll call, and note is isolated per institute, with read-only access for students and full audit trails for admins.',
+      text: 'Waving! Ask me to open attendance, parent follow-ups, plans, or switch light and dark themes.',
       actions: []
-    };
-  }
-  if (q.includes('spin') || q.includes('dance') || q.includes('wave')) {
-    setMoodOverride(q.includes('spin') ? 'spin' : 'happy');
-    return {
-      text: "Waving high for you! Need me to take you to Attendance, Parent Care, Pricing, or Sign In?",
-      actions: [
-        { label: 'Roll Call', onClick: () => scrollToSection('morning') },
-        { label: 'Plans', onClick: () => scrollToSection('plans') }
-      ]
     };
   }
 
   return {
-    text: `I can jump you to Morning Roll Call, Parent Care, Pricing, toggle Dark/Light theme, or explain invite codes & PDF reports. What would help most right now?`,
+    text: 'I can take you straight to roll call, parent follow-ups, plans, switch theme, or help you sign in.',
     actions: [
-      { label: 'Roll Call Demo', onClick: () => scrollToSection('morning') },
-      { label: 'Parent Care', onClick: () => scrollToSection('care') },
-      { label: 'Activate Account →', onClick: () => navigate('/activate') }
+      { label: 'Roll call', onClick: () => scrollToSection('morning') },
+      { label: 'Sign in →', onClick: () => navigate('/login') }
     ]
   };
 }
 
-// ── GLOBAL GLIDING 3D BUDDY (NO ALWAYS-ON CORNER BOX; TAP BOT TO OPEN CHAT) ──
-function Gliding3DKipCompanion({
+// ── FIXED-DIMENSION GLIDING 3D KIP (Zero WebGL Resize Flicker!) ──
+function Gliding3DKip({
   activeStopId,
   isDark,
   visible,
@@ -534,17 +381,11 @@ function Gliding3DKipCompanion({
   toggleTheme
 }) {
   const navigate = useNavigate();
-  const prevStopRef = useRef(activeStopId);
-  const [bankAngle, setBankAngle] = useState(0);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
   const [messages, setMessages] = useState([
-    {
-      from: 'kip',
-      text: KIP_SECTION_ANCHORS.hero.greeting,
-      actions: []
-    }
+    { from: 'kip', text: 'Hi! Ask me to jump anywhere, switch theme, or explain how IntelliX works.', actions: [] }
   ]);
   const [input, setInput] = useState('');
 
@@ -554,45 +395,19 @@ function Gliding3DKipCompanion({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Subtle tilt when flying horizontally across the viewport
-  useEffect(() => {
-    const prev = KIP_SECTION_ANCHORS[prevStopRef.current];
-    const next = KIP_SECTION_ANCHORS[activeStopId];
-    if (prev && next && prev.id !== next.id) {
-      const dx = next.xVw - prev.xVw;
-      if (Math.abs(dx) > 5) {
-        const tilt = dx > 0 ? -1 : 1;
-        const t1 = setTimeout(() => setBankAngle(tilt), 0);
-        const t2 = setTimeout(() => setBankAngle(0), 680);
-        prevStopRef.current = activeStopId;
-        return () => {
-          clearTimeout(t1);
-          clearTimeout(t2);
-        };
-      }
-    }
-    prevStopRef.current = activeStopId;
-    return undefined;
-  }, [activeStopId]);
-
   if (!visible) return null;
 
-  const anchor = KIP_SECTION_ANCHORS[activeStopId] || KIP_SECTION_ANCHORS.hero;
+  const anchor = KIP_ANCHORS[activeStopId] || KIP_ANCHORS.hero;
   const activeMood = moodOverride || anchor.mood;
-  const sizePx = isDesktop ? anchor.size : 126;
 
-  // Position cleanly in open spaces on desktop; compact bottom-right on mobile
-  const containerStyle = isDesktop
+  // Fixed CSS box dimensions so WebGL buffer NEVER resizes mid-glide
+  const transformStyle = isDesktop
     ? {
-        width: `${sizePx}px`,
-        height: `${Math.round(sizePx * 1.08)}px`,
-        transform: `translate3d(${anchor.xVw}vw, ${anchor.yVh}vh, 0)`,
-        transition: 'transform 900ms cubic-bezier(0.22, 1, 0.36, 1), width 650ms ease, height 650ms ease'
+        transform: `translate3d(${anchor.xVw}vw, ${anchor.yVh}vh, 0) scale(${anchor.scale})`,
+        transition: 'transform 1050ms cubic-bezier(0.22, 1, 0.36, 1)'
       }
     : {
-        width: `${sizePx}px`,
-        height: `${Math.round(sizePx * 1.08)}px`,
-        transform: 'translate3d(calc(100vw - 138px), calc(100vh - 148px), 0)',
+        transform: 'translate3d(calc(100vw - 148px), calc(100vh - 156px), 0) scale(0.5)',
         transition: 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1)'
       };
 
@@ -601,106 +416,78 @@ function Gliding3DKipCompanion({
   const handleSend = (text) => {
     const clean = text.trim();
     if (!clean) return;
-    const response = solveBuddyRequest(clean, {
-      scrollToSection,
-      toggleTheme,
-      navigate,
-      setMoodOverride
-    });
+    const reply = solveBuddyRequest(clean, { scrollToSection, toggleTheme, navigate, setMoodOverride });
     setMessages((prev) => [
       ...prev.slice(-6),
       { from: 'user', text: clean, actions: [] },
-      { from: 'kip', text: response.text, actions: response.actions }
+      { from: 'kip', text: reply.text, actions: reply.actions }
     ]);
     setInput('');
   };
 
-  const contextChips = [
-    { label: 'How do students join?', text: 'How do invite codes work?' },
-    { label: 'Go to Roll Call', text: 'Take me to morning attendance' },
-    { label: 'Switch theme', text: 'Switch dark light theme' },
-    { label: 'Parent reports', text: 'Tell me about parent calls and PDF' }
-  ];
-
   return (
     <div
-      style={containerStyle}
-      className="fixed top-0 left-0 z-40 pointer-events-none will-change-transform"
+      style={transformStyle}
+      className="fixed top-0 left-0 z-40 w-[264px] h-[284px] origin-center pointer-events-none will-change-transform"
     >
-      {/* Interactive 3D WebGL Bot Buddy (ONLY visible element by default — ZERO box!) */}
       <div className="relative w-full h-full pointer-events-auto group">
         <Suspense fallback={null}>
           <Kip3DBuddy
             isDark={isDark}
             mood={activeMood}
-            scale={1.0}
-            bankAngle={bankAngle}
-            onTap={() => setChatOpen((open) => !open)}
+            scale={1}
+            onTap={() => setChatOpen((o) => !o)}
             className="w-full h-full"
           />
         </Suspense>
 
-        {/* Minimal whisper label appears ONLY on hover when closed */}
-        {!chatOpen && (
-          <button
-            type="button"
-            onClick={() => setChatOpen(true)}
-            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[var(--wl-line)] bg-[var(--wl-bg)]/95 backdrop-blur-md px-3 py-1 text-[11px] font-medium text-[var(--wl-fg)] shadow-sm cursor-pointer"
-          >
-            Tap Kip for help
-          </button>
-        )}
-
-        {/* Helpful Chat Drawer — Opens ONLY when user taps the 3D bot */}
         {chatOpen && (
           <div
             role="dialog"
-            aria-label="Kip Academic Helper"
-            className={`absolute bottom-4 ${
-              flipDrawerLeft ? 'right-[92%] mr-3' : 'left-[92%] ml-3'
-            } w-[290px] sm:w-[340px] rounded-2xl border border-[var(--wl-line)] bg-[var(--wl-bg)]/96 backdrop-blur-2xl p-4 shadow-[0_24px_60px_-15px_rgba(11,28,18,0.28)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.75)] z-50`}
+            aria-label="Kip Helper"
+            style={!isDesktop ? { transform: 'scale(1.9)', transformOrigin: 'bottom right' } : undefined}
+            className={`absolute bottom-6 ${
+              flipDrawerLeft ? 'right-[92%] mr-2' : 'left-[92%] ml-2'
+            } w-[310px] rounded-2xl border border-[var(--wl-line)] bg-[var(--wl-bg)]/96 backdrop-blur-2xl p-4 shadow-2xl z-50`}
           >
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--wl-line)]">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[var(--wl-accent)] animate-pulse" />
-                <span className="text-xs font-semibold text-[var(--wl-fg)]">Kip · Guide</span>
-                <span className="font-mono text-[10px] text-[var(--wl-accent)] bg-[var(--wl-accent-soft)] px-2 py-0.5 rounded-full">
-                  {anchor.label}
-                </span>
-              </div>
+            <div className="flex items-center justify-between pb-2.5 border-b border-[var(--wl-line)]">
+              <span className="text-xs font-semibold text-[var(--wl-fg)]">Kip</span>
               <button
                 type="button"
                 onClick={() => setChatOpen(false)}
-                className="p-1 rounded-lg text-[var(--wl-faint)] hover:text-[var(--wl-fg)] hover:bg-[var(--wl-surface)] cursor-pointer"
-                aria-label="Close Kip helper"
+                className="p-1 rounded-lg text-[var(--wl-faint)] hover:text-[var(--wl-fg)] cursor-pointer"
+                aria-label="Close Kip"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Quick Helpful Chips */}
             <div className="flex flex-wrap gap-1.5 py-2.5 border-b border-[var(--wl-line)]">
-              {contextChips.map((chip) => (
+              {[
+                { label: 'Roll call', text: 'Go to roll call' },
+                { label: 'Parent alerts', text: 'Tell me about parent calls and PDF' },
+                { label: 'Theme', text: 'Switch theme' },
+                { label: 'Join', text: 'How do invite codes work?' }
+              ].map((chip) => (
                 <button
                   key={chip.label}
                   type="button"
                   onClick={() => handleSend(chip.text)}
-                  className="rounded-full border border-[var(--wl-line)] bg-[var(--wl-surface)] hover:border-[var(--wl-accent)] px-2.5 py-1 text-[11px] text-[var(--wl-fg)] transition-colors cursor-pointer"
+                  className="rounded-full border border-[var(--wl-line)] hover:border-[var(--wl-accent)] px-2.5 py-1 text-[11px] text-[var(--wl-fg)] cursor-pointer"
                 >
                   {chip.label}
                 </button>
               ))}
             </div>
 
-            {/* Messages */}
-            <div className="py-3 space-y-2.5 max-h-[210px] overflow-y-auto no-scrollbar">
+            <div className="py-3 space-y-2 max-h-[190px] overflow-y-auto no-scrollbar">
               {messages.map((m, i) => (
                 <div key={i} className={`flex flex-col ${m.from === 'user' ? 'items-end' : 'items-start'}`}>
                   <div
                     className={`rounded-xl px-3 py-2 text-xs leading-relaxed max-w-[92%] ${
                       m.from === 'user'
                         ? 'bg-[var(--wl-accent)] text-white dark:text-[#052e16] font-medium'
-                        : 'bg-[var(--wl-surface)] border border-[var(--wl-line)] text-[var(--wl-fg)]'
+                        : 'bg-[var(--wl-surface)] text-[var(--wl-fg)]'
                     }`}
                   >
                     {m.text}
@@ -712,7 +499,7 @@ function Gliding3DKipCompanion({
                           key={act.label}
                           type="button"
                           onClick={act.onClick}
-                          className="rounded-lg bg-[var(--wl-accent-soft)] text-[var(--wl-accent)] px-2.5 py-1 text-[11px] font-semibold hover:brightness-95 transition cursor-pointer"
+                          className="text-[11px] font-semibold text-[var(--wl-accent)] hover:underline cursor-pointer"
                         >
                           {act.label}
                         </button>
@@ -723,26 +510,21 @@ function Gliding3DKipCompanion({
               ))}
             </div>
 
-            {/* Prompt Input */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSend(input);
               }}
-              className="flex items-center gap-1.5 pt-2.5 border-t border-[var(--wl-line)]"
+              className="flex items-center gap-1.5 pt-2 border-t border-[var(--wl-line)]"
             >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask Kip to help or jump..."
-                className="flex-1 bg-[var(--wl-surface)] border border-[var(--wl-line)] rounded-xl px-3 py-2 text-xs text-[var(--wl-fg)] placeholder:text-[var(--wl-faint)] focus:outline-none focus:border-[var(--wl-accent)]"
+                placeholder="Ask Kip..."
+                className="flex-1 bg-[var(--wl-surface)] border border-[var(--wl-line)] rounded-xl px-3 py-2 text-xs text-[var(--wl-fg)] focus:outline-none focus:border-[var(--wl-accent)]"
               />
-              <button
-                type="submit"
-                className="wl-btn wl-btn-primary h-8 px-3 text-xs"
-                aria-label="Send message"
-              >
+              <button type="submit" className="wl-btn wl-btn-primary h-8 px-3 text-xs" aria-label="Send">
                 <Send className="w-3.5 h-3.5" />
               </button>
             </form>
@@ -753,17 +535,9 @@ function Gliding3DKipCompanion({
   );
 }
 
-// ── NAVBAR ──
+// ── MINIMAL ANTIGRAVITY NAVBAR ──
 const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 18);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   const navClick = (e, id) => {
     e.preventDefault();
@@ -772,15 +546,9 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
   };
 
   return (
-    <header
-      className={`sticky top-0 z-30 transition-all duration-300 backdrop-blur-xl ${
-        scrolled
-          ? 'bg-[var(--wl-bg)]/85 border-b border-[var(--wl-line)]'
-          : 'bg-[var(--wl-bg)]/50 border-b border-transparent'
-      }`}
-    >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link to="/" className="flex items-center gap-2 shrink-0">
+    <header className="sticky top-0 z-30 bg-[var(--wl-bg)]/85 backdrop-blur-xl border-b border-[var(--wl-line)]/60">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 sm:px-10">
+        <Link to="/" className="flex items-center shrink-0">
           <img
             src={isDark ? '/intellix-wordmark-white.png' : '/intellix-wordmark-black.png'}
             alt="IntelliX"
@@ -788,42 +556,38 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
           />
         </Link>
 
-        <nav className="hidden md:flex items-center gap-2">
-          <a href="#morning" onClick={(e) => navClick(e, 'morning')} className="rounded-full px-3.5 py-1.5 text-[13px] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] transition-colors">
-            Morning check-in
+        <nav className="hidden md:flex items-center gap-6 text-[13px] text-[var(--wl-muted)]">
+          <a href="#morning" onClick={(e) => navClick(e, 'morning')} className="hover:text-[var(--wl-fg)] transition-colors">
+            Attendance
           </a>
-          <a href="#care" onClick={(e) => navClick(e, 'care')} className="rounded-full px-3.5 py-1.5 text-[13px] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] transition-colors">
-            Student care
+          <a href="#care" onClick={(e) => navClick(e, 'care')} className="hover:text-[var(--wl-fg)] transition-colors">
+            Follow-up
           </a>
-          <a href="#buddy-stage" onClick={(e) => navClick(e, 'buddy-stage')} className="rounded-full px-3.5 py-1.5 text-[13px] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] transition-colors">
-            3D Buddy
+          <a href="#buddy-stage" onClick={(e) => navClick(e, 'buddy-stage')} className="hover:text-[var(--wl-fg)] transition-colors">
+            Buddy
           </a>
-          <a href="#faq" onClick={(e) => navClick(e, 'faq')} className="rounded-full px-3.5 py-1.5 text-[13px] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] transition-colors">
-            Questions
+          <a href="#plans" onClick={(e) => navClick(e, 'plans')} className="hover:text-[var(--wl-fg)] transition-colors">
+            Plans
           </a>
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
-            className="grid size-8 place-items-center rounded-lg border border-[var(--wl-line)] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] hover:bg-[var(--wl-surface)] transition-colors cursor-pointer"
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="grid size-8 place-items-center rounded-lg border border-[var(--wl-line)] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] transition-colors cursor-pointer"
           >
             {isDark ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-[var(--wl-accent)]" />}
           </button>
 
-          <Link
-            to="/login"
-            className="hidden sm:inline-flex text-[13px] font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] px-2 py-1 transition-colors"
-          >
+          <Link to="/login" className="hidden sm:inline-flex text-[13px] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] px-2">
             Sign in
           </Link>
 
           <Link to="/activate">
             <button type="button" className="group wl-btn wl-btn-primary h-9 px-4 text-xs sm:text-[13px]">
-              <RollText icon={ArrowRight}>Start free</RollText>
+              <RollText icon={ArrowRight}>Get started</RollText>
             </button>
           </Link>
 
@@ -839,129 +603,67 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
       </div>
 
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-[var(--wl-line)] bg-[var(--wl-bg)] px-5 py-4 space-y-2">
-          <a href="#morning" onClick={(e) => navClick(e, 'morning')} className="block py-2 text-sm text-[var(--wl-fg)]">
-            Morning check-in
-          </a>
-          <a href="#care" onClick={(e) => navClick(e, 'care')} className="block py-2 text-sm text-[var(--wl-fg)]">
-            Student care
-          </a>
-          <a href="#buddy-stage" onClick={(e) => navClick(e, 'buddy-stage')} className="block py-2 text-sm text-[var(--wl-fg)]">
-            3D Buddy
-          </a>
-          <a href="#faq" onClick={(e) => navClick(e, 'faq')} className="block py-2 text-sm text-[var(--wl-fg)]">
-            Questions
-          </a>
-          <div className="pt-2 border-t border-[var(--wl-line)] flex items-center justify-between">
-            <Link to="/login" className="text-sm font-medium text-[var(--wl-muted)]">Sign in</Link>
-            <Link to="/activate" className="text-sm font-semibold text-[var(--wl-accent)]">Activate invite →</Link>
-          </div>
+        <div className="md:hidden border-t border-[var(--wl-line)] bg-[var(--wl-bg)] px-6 py-4 space-y-3 text-sm">
+          <a href="#morning" onClick={(e) => navClick(e, 'morning')} className="block text-[var(--wl-fg)]">Attendance</a>
+          <a href="#care" onClick={(e) => navClick(e, 'care')} className="block text-[var(--wl-fg)]">Follow-up</a>
+          <a href="#buddy-stage" onClick={(e) => navClick(e, 'buddy-stage')} className="block text-[var(--wl-fg)]">Buddy</a>
+          <a href="#plans" onClick={(e) => navClick(e, 'plans')} className="block text-[var(--wl-fg)]">Plans</a>
+          <Link to="/login" className="block pt-2 border-t border-[var(--wl-line)] text-[var(--wl-muted)]">Sign in</Link>
         </div>
       )}
     </header>
   );
 };
 
-// ── SECTION 1: HERO (Clean Editorial Stage reserving space for live 3D Kip on right) ──
-const Hero = ({ heroMounted, siteRevealed, onOpenSection, onOpenChat }) => {
-  const [buttonHovered, setButtonHovered] = useState(false);
-
+// ── HERO: MONUMENTAL TYPE + SWEEPING OPEN SPACE ──
+const Hero = ({ heroMounted }) => {
   return (
-    <section
-      id="hero"
-      className={`relative overflow-hidden transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        siteRevealed ? 'pt-14 pb-28 sm:pt-20 sm:pb-36' : 'min-h-[88vh] flex items-center py-20'
-      }`}
-    >
-      <div
-        className={`pointer-events-none absolute inset-0 size-full overflow-hidden z-0 transition-all duration-700 ${
-          buttonHovered ? 'opacity-25 scale-[0.98]' : heroMounted ? 'opacity-78 scale-100' : 'opacity-0 scale-95'
-        }`}
-      >
-        <AsciiField hollow={0.28} opacity={buttonHovered ? 0.25 : 0.78} isButtonHovered={buttonHovered} />
+    <section id="hero" className="relative min-h-[84vh] flex items-center py-24 sm:py-36 overflow-hidden">
+      <div className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${heroMounted ? 'opacity-100' : 'opacity-0'}`}>
+        <AsciiField opacity={0.5} />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10">
+      <div className="relative z-10 mx-auto max-w-6xl px-6 sm:px-10 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-12">
           <div
-            className={`lg:col-span-6 text-center lg:text-left transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              heroMounted ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-8 scale-[0.98]'
+            className={`lg:col-span-7 transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              heroMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
             }`}
           >
-            <h1 className="text-4xl sm:text-6xl lg:text-[68px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.06]">
-              Teaching is personal.
+            <h1 className="text-5xl sm:text-7xl lg:text-[84px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.02]">
+              Don&apos;t just run classes.
               <br />
-              <span className="text-[var(--wl-muted)]">Meet your </span>
-              <span className="font-editorial-italic text-[var(--wl-accent)]">3D study buddy.</span>
+              <span className="text-[var(--wl-muted)]">Show the </span>
+              <span className="font-editorial-italic text-[var(--wl-accent)]">results.</span>
             </h1>
 
-            <p className="mt-6 text-sm sm:text-base md:text-lg text-[var(--wl-muted)] max-w-xl mx-auto lg:mx-0 leading-relaxed">
-              Calm mornings for coaching classes. Take attendance in seconds, check in on students early, and keep every study note within arm&apos;s reach.
-            </p>
-
-            <div
-              className="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5"
-              onMouseEnter={() => setButtonHovered(true)}
-              onMouseLeave={() => setButtonHovered(false)}
-            >
-              <Link to="/activate" className="w-full sm:w-auto">
-                <button type="button" className="w-full sm:w-auto group wl-btn wl-btn-primary h-11 px-6 text-[14px]">
-                  <RollText icon={ArrowRight}>Start free</RollText>
+            <div className="mt-10 sm:mt-12">
+              <Link to="/activate">
+                <button type="button" className="group wl-btn wl-btn-primary h-12 px-7 text-[15px]">
+                  <RollText icon={ArrowRight}>Get started</RollText>
                 </button>
               </Link>
-              <button
-                type="button"
-                onClick={() => onOpenSection('buddy-stage')}
-                className="w-full sm:w-auto group wl-btn wl-btn-secondary h-11 px-6 text-[14px]"
-              >
-                <RollText>Walk with Kip</RollText>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenChat}
-                className="text-xs font-medium text-[var(--wl-accent)] hover:underline px-2 py-2 cursor-pointer"
-              >
-                Ask Kip directly
-              </button>
             </div>
-
-            <p className="mt-6 text-[11.5px] text-[var(--wl-faint)] inline-flex items-center justify-center lg:justify-start gap-2 flex-wrap">
-              <span>Free starter batch</span>
-              <span>·</span>
-              <span>White & dark green calm</span>
-              <span>·</span>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--wl-accent)] inline-flex items-center gap-1.5 font-semibold">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--wl-accent)]" />
-                Powered by Cadence Labs
-              </span>
-            </p>
           </div>
 
-          {/* Open Breathing Stage on Desktop where Gliding 3D Kip rests on Hero */}
-          <div className="hidden lg:flex lg:col-span-6 h-[420px] items-end justify-center relative">
-            <div
-              aria-hidden="true"
-              className="w-72 h-72 rounded-full blur-3xl opacity-20"
-              style={{ background: 'radial-gradient(circle, var(--wl-accent) 0%, transparent 70%)' }}
-            />
-          </div>
+          <div className="hidden lg:block lg:col-span-5 h-[420px]" />
         </div>
       </div>
     </section>
   );
 };
 
-// ── SECTION 2: LAYOUT 1 — LEFT STICKY STORY + RIGHT INTERACTIVE ROLL CALL ──
-const MorningCheckinSection = ({ onBuddyReact }) => {
+// ── SECTION 2: BORDERLESS HAIRLINE ROLL CALL ──
+const MorningSection = ({ onBuddyReact }) => {
   const [roster, setRoster] = useState([
-    { id: 1, name: 'Aarav Mehta', note: 'Morning Batch · Seat 04', status: 'Here' },
-    { id: 2, name: 'Riya Sen', note: 'Morning Batch · Seat 09', status: 'Here' },
-    { id: 3, name: 'Kabir Joshi', note: 'Morning Batch · Seat 14', status: 'A bit late' },
-    { id: 4, name: 'Ananya Nair', note: 'Morning Batch · Seat 18', status: 'Away' }
+    { id: 1, name: 'Aarav Mehta', status: 'Here' },
+    { id: 2, name: 'Riya Sen', status: 'Here' },
+    { id: 3, name: 'Kabir Joshi', status: 'Late' },
+    { id: 4, name: 'Ananya Nair', status: 'Away' }
   ]);
 
   const cycleStatus = (id) => {
-    const order = ['Here', 'A bit late', 'Away'];
+    const order = ['Here', 'Late', 'Away'];
     setRoster((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
@@ -972,144 +674,81 @@ const MorningCheckinSection = ({ onBuddyReact }) => {
     );
   };
 
-  const hereCount = roster.filter((r) => r.status !== 'Away').length;
-
   return (
-    <section id="morning" className="py-24 sm:py-36 border-t border-[var(--wl-line)]">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-        <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6 pb-20 lg:pb-44">
-          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--wl-accent)] font-semibold">
-            01 · Morning check-in
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.12]">
-            Roll call that takes
-            <span className="font-editorial-italic text-[var(--wl-accent)]"> twenty seconds.</span>
+    <section id="morning" className="py-32 sm:py-48 border-t border-[var(--wl-line)]">
+      <div className="mx-auto max-w-6xl px-6 sm:px-10 grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
+        <div className="lg:col-span-5 pb-16 lg:pb-48">
+          <h2 className="text-4xl sm:text-6xl font-normal text-[var(--wl-fg)] leading-[1.06]">
+            Morning roll call in
+            <span className="font-editorial-italic text-[var(--wl-accent)]"> seconds.</span>
           </h2>
-          <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed">
-            No paper registers passed down the row. Tap any student&apos;s name on the right and watch Kip cheer alongside you.
-          </p>
         </div>
 
-        <div className="lg:col-span-6 lg:col-start-7">
-          <div className="rounded-3xl border border-[var(--wl-line)] bg-[var(--wl-surface)] p-5 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between border-b border-[var(--wl-line)] pb-4">
-              <div>
-                <h3 className="text-base font-semibold text-[var(--wl-fg)]">Physics — Morning Group</h3>
-                <p className="text-xs text-[var(--wl-faint)] mt-0.5">Tap any student badge</p>
-              </div>
-              <span className="font-mono text-xs text-[var(--wl-accent)] bg-[var(--wl-accent-soft)] px-3 py-1 rounded-full font-semibold">
-                {hereCount}/{roster.length} present
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {roster.map((stu) => {
-                const badgeClass =
-                  stu.status === 'Here'
-                    ? 'bg-[var(--wl-accent)] text-white dark:text-[#052e16] border-transparent'
-                    : stu.status === 'A bit late'
-                      ? 'bg-[var(--wl-surface-2)] text-[var(--wl-accent)] border-[var(--wl-accent)]/30'
-                      : 'bg-transparent text-[var(--wl-faint)] border-[var(--wl-line)]';
-                return (
-                  <button
-                    key={stu.id}
-                    type="button"
-                    onClick={() => cycleStatus(stu.id)}
-                    className="w-full flex items-center justify-between rounded-2xl border border-[var(--wl-line)] bg-[var(--wl-bg)] px-4 py-3.5 hover:border-[var(--wl-accent)]/50 transition-all text-left cursor-pointer"
-                  >
-                    <div>
-                      <div className="text-sm font-medium text-[var(--wl-fg)]">{stu.name}</div>
-                      <div className="text-[11px] text-[var(--wl-faint)] mt-0.5">{stu.note}</div>
-                    </div>
-                    <span className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${badgeClass}`}>
-                      {stu.status}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        <div className="lg:col-span-6 lg:col-start-7 divide-y divide-[var(--wl-line)] border-t border-b border-[var(--wl-line)]">
+          {roster.map((stu) => {
+            const active = stu.status === 'Here';
+            return (
+              <button
+                key={stu.id}
+                type="button"
+                onClick={() => cycleStatus(stu.id)}
+                className="w-full py-6 flex items-center justify-between text-left group cursor-pointer"
+              >
+                <span className="text-lg sm:text-2xl text-[var(--wl-fg)] group-hover:text-[var(--wl-accent)] transition-colors">
+                  {stu.name}
+                </span>
+                <span
+                  className={`text-sm font-medium px-3.5 py-1 rounded-full transition-colors ${
+                    active
+                      ? 'bg-[var(--wl-accent)] text-white dark:text-[#052e16]'
+                      : 'text-[var(--wl-muted)] border border-[var(--wl-line)]'
+                  }`}
+                >
+                  {stu.status}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 };
 
-// ── SECTION 3: LAYOUT 2 — ASYMMETRIC OPEN SPACE & CARE NOTES ──
-const StudentCareSection = ({ onBuddyReact }) => {
-  const [noteSent, setNoteSent] = useState(false);
+// ── SECTION 3: OPEN NEGATIVE SPACE FOLLOW-UP ──
+const CareSection = ({ onBuddyReact }) => {
+  const [logged, setLogged] = useState(false);
 
   return (
-    <section id="care" className="py-24 sm:py-36 border-t border-[var(--wl-line)]">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          {/* Open left columns where Kip perches while reading care story */}
-          <div className="lg:col-start-5 lg:col-span-7 space-y-5">
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--wl-accent)] font-semibold">
-              02 · Gentle care
-            </div>
-            <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.12]">
-              Spot quiet absences before exam week
-              <span className="font-editorial-italic text-[var(--wl-accent)]"> surprises anyone.</span>
-            </h2>
-            <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed max-w-xl">
-              When someone slips below 75% attendance, your space softly flags them so teachers can call home early with warmth.
-            </p>
-          </div>
-        </div>
+    <section id="care" className="py-32 sm:py-48 border-t border-[var(--wl-line)]">
+      <div className="mx-auto max-w-6xl px-6 sm:px-10 grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-start-6 lg:col-span-7 space-y-12">
+          <h2 className="text-4xl sm:text-6xl lg:text-[64px] font-normal text-[var(--wl-fg)] leading-[1.06]">
+            Catch quiet absences before they
+            <span className="font-editorial-italic text-[var(--wl-accent)]"> matter.</span>
+          </h2>
 
-        <div className="mt-16 sm:mt-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          <div className="lg:col-span-5 rounded-3xl border border-[var(--wl-line)] bg-[var(--wl-surface)] p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--wl-accent)]">
-                <Phone className="w-3.5 h-3.5" />
-                Parent check-in
-              </span>
-              <span className="font-mono text-[11px] text-[var(--wl-faint)]">68% this month</span>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-[var(--wl-fg)]">Aarav Mehta</h3>
-              <p className="text-xs sm:text-[13px] text-[var(--wl-muted)] mt-1.5 leading-relaxed">
-                Missed Thursday and Saturday classes. Guardian Sanjay Mehta is one click away, with your call note saved cleanly.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setNoteSent(true);
-                onBuddyReact('wave');
-              }}
-              className="wl-btn wl-btn-secondary h-9 px-4 text-xs"
-            >
-              {noteSent ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--wl-accent)]" />
-                  <span>Check-in saved for faculty</span>
-                </>
-              ) : (
-                <>
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>Log friendly parent call</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          <div className="lg:col-span-5 lg:col-start-7 lg:mt-20">
-            <div className="rounded-3xl border border-[var(--wl-line)] bg-[var(--wl-surface)] p-6 sm:p-8 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--wl-accent)]">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  Shared study corner
-                </span>
-                <span className="font-mono text-[11px] text-[var(--wl-faint)]">PDF · 2 min ago</span>
+          <div className="divide-y divide-[var(--wl-line)] border-t border-b border-[var(--wl-line)]">
+            <div className="py-6 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="text-xl sm:text-2xl text-[var(--wl-fg)]">Aarav Mehta · 68%</div>
+                <div className="text-xs sm:text-sm text-[var(--wl-muted)] mt-1">Guardian Sanjay Mehta</div>
               </div>
-              <h3 className="text-lg font-semibold text-[var(--wl-fg)]">
-                Wave Optics — Class Notes & Practice
-              </h3>
-              <p className="text-xs sm:text-[13px] text-[var(--wl-muted)] leading-relaxed">
-                Students who missed class find today&apos;s notes waiting calmly in their batch folder — zero digging through chat threads.
-              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setLogged(true);
+                  onBuddyReact('wave');
+                }}
+                className="wl-btn wl-btn-secondary h-10 px-5 text-xs sm:text-sm"
+              >
+                {logged ? 'Call logged' : 'Call parent'}
+              </button>
+            </div>
+
+            <div className="py-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="text-xl sm:text-2xl text-[var(--wl-fg)]">Wave Optics Notes</div>
+              <span className="text-xs sm:text-sm text-[var(--wl-accent)] font-medium">Shared with batch</span>
             </div>
           </div>
         </div>
@@ -1118,246 +757,135 @@ const StudentCareSection = ({ onBuddyReact }) => {
   );
 };
 
-// ── SECTION 4: LAYOUT 3 — LIVE 3D STUDIO STAGE ──
+// ── SECTION 4: INTERACTIVE 3D BUDDY STAGE ──
 const BUDDY_SCENES = [
   {
     id: 'wave',
-    label: 'Wave high',
+    label: 'Wave',
     mood: 'wave',
-    prompt: 'Who needs a friendly check-in today?',
-    answer: 'Aarav missed Tuesday and Thursday morning sessions, and Kabir is sitting at 64%. Tap Kip anytime to jump straight to his parent notes.'
+    prompt: 'Who needs a call home today?',
+    answer: 'Aarav is at 68% this month — his parent contact sits right on his profile.'
   },
   {
     id: 'study',
-    label: 'Study tablet',
+    label: 'Study',
     mood: 'study',
-    prompt: 'Summarize today’s classes and handouts',
-    answer: 'Physics wrapped Wave Optics with 19 of 21 students present. Dr. Ray uploaded the Organic Chemistry formula sheet right into Batch B.'
+    prompt: 'Where do class notes live?',
+    answer: 'Every PDF sits cleanly inside its batch folder so absent students catch up immediately.'
   },
   {
     id: 'happy',
-    label: 'Both hands up!',
+    label: 'Cheer',
     mood: 'happy',
-    prompt: 'Draft a warm note to Riya’s parents',
-    answer: '“Hi Mrs. Sen — Riya was bright and focused in Physics today, and today’s formula summary is already waiting in her study folder!”'
+    prompt: 'How fast is morning attendance?',
+    answer: 'Tap Present, Late, or Away once — edit logs and low-attendance alerts update automatically.'
   },
   {
     id: 'spin',
-    label: 'Spin 360°',
+    label: 'Spin',
     mood: 'spin',
-    prompt: 'How do new students join safely?',
-    answer: 'Admins generate a simple 6-letter invite code. Students enter it once, pick a password, and land straight in their own batch.'
+    prompt: 'How do students join?',
+    answer: 'Admins generate a 6-character invite code so only enrolled students activate accounts.'
   }
 ];
 
-const Buddy3DStageSection = ({ onSelectMood, onOpenChat }) => {
-  const [selectedScene, setSelectedScene] = useState(BUDDY_SCENES[0]);
+const BuddyStageSection = ({ onSelectMood }) => {
+  const [selected, setSelected] = useState(BUDDY_SCENES[0]);
 
-  const chooseScene = (scene) => {
-    setSelectedScene(scene);
+  const pick = (scene) => {
+    setSelected(scene);
     onSelectMood(scene.mood);
   };
 
   return (
-    <section id="buddy-stage" className="py-28 sm:py-40 border-t border-[var(--wl-line)]">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="max-w-2xl space-y-4 mb-12 sm:mb-16">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--wl-accent)] font-semibold">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>03 · Live 3D Studio</span>
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.12]">
-            Control Kip live. Tap him whenever
-            <span className="font-editorial-italic text-[var(--wl-accent)]"> you want help.</span>
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-          {/* Open Left Landing Pad where Gliding Kip arrives */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-end min-h-[280px] sm:min-h-[340px]">
-            <div className="mt-auto flex flex-wrap justify-center gap-2 pt-52 lg:pt-60">
-              {BUDDY_SCENES.map((scene) => {
-                const active = selectedScene.id === scene.id;
-                return (
-                  <button
-                    key={scene.id}
-                    type="button"
-                    onClick={() => chooseScene(scene)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium border transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[var(--wl-accent)] text-white dark:text-[#052e16] border-transparent shadow-sm'
-                        : 'border-[var(--wl-line)] bg-[var(--wl-bg)] text-[var(--wl-muted)] hover:border-[var(--wl-accent)]'
-                    }`}
-                  >
-                    {scene.label}
-                  </button>
-                );
-              })}
+    <section id="buddy-stage" className="py-32 sm:py-48 border-t border-[var(--wl-line)]">
+      <div className="mx-auto max-w-6xl px-6 sm:px-10 grid grid-cols-1 lg:grid-cols-12 gap-14 items-start">
+        <div className="lg:col-span-5 flex flex-col justify-end min-h-[260px] lg:min-h-[380px]">
+          <div className="flex flex-wrap gap-3 pt-44 lg:pt-72">
+            {BUDDY_SCENES.map((scene) => (
               <button
+                key={scene.id}
                 type="button"
-                onClick={onOpenChat}
-                className="rounded-full px-3.5 py-1.5 text-xs font-semibold border border-[var(--wl-accent)] text-[var(--wl-accent)] hover:bg-[var(--wl-accent-soft)] transition-all cursor-pointer"
+                onClick={() => pick(scene)}
+                className={`text-sm pb-1 border-b-2 transition-colors cursor-pointer ${
+                  selected.id === scene.id
+                    ? 'border-[var(--wl-accent)] text-[var(--wl-fg)] font-semibold'
+                    : 'border-transparent text-[var(--wl-muted)] hover:text-[var(--wl-fg)]'
+                }`}
               >
-                Open chat
+                {scene.label}
               </button>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 lg:col-start-7 space-y-6">
-            <div className="divide-y divide-[var(--wl-line)] border-t border-b border-[var(--wl-line)]">
-              {BUDDY_SCENES.map((scene, idx) => {
-                const active = selectedScene.id === scene.id;
-                return (
-                  <button
-                    key={scene.id}
-                    type="button"
-                    onClick={() => chooseScene(scene)}
-                    className="w-full py-4 flex items-center justify-between gap-4 text-left group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-4">
-                      <span className={`font-mono text-xs ${active ? 'text-[var(--wl-accent)] font-bold' : 'text-[var(--wl-faint)]'}`}>
-                        0{idx + 1}
-                      </span>
-                      <span className={`text-sm sm:text-base transition-colors ${active ? 'text-[var(--wl-fg)] font-semibold' : 'text-[var(--wl-muted)] group-hover:text-[var(--wl-fg)]'}`}>
-                        {scene.prompt}
-                      </span>
-                    </div>
-                    <ArrowRight className={`w-4 h-4 shrink-0 transition-transform ${active ? 'text-[var(--wl-accent)] translate-x-0.5' : 'text-[var(--wl-faint)] opacity-50'}`} />
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="rounded-2xl border border-[var(--wl-line)] bg-[var(--wl-surface)] p-5 sm:p-6">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--wl-accent)] font-semibold mb-2">
-                Kip · {selectedScene.label}
-              </div>
-              <p className="text-sm text-[var(--wl-fg)] leading-relaxed">
-                {selectedScene.answer}
-              </p>
-            </div>
+            ))}
           </div>
         </div>
-      </div>
-    </section>
-  );
-};
 
-// ── SECTION 5: LAYOUT 4 — OPEN HORIZONTAL STEPPING STONES ──
-const WeeklyRhythmSection = () => {
-  const steps = [
-    {
-      num: '01',
-      title: 'Calm daily schedule',
-      text: 'See which batches meet today, who teaches, and which classroom is open.'
-    },
-    {
-      num: '02',
-      title: 'One-tap attendance',
-      text: 'Mark who showed up, note late arrivals, and keep clean edit notes if anything changes.'
-    },
-    {
-      num: '03',
-      title: 'Notices & study folders',
-      text: 'Post one clear batch announcement or PDF worksheet so students find it right away.'
-    },
-    {
-      num: '04',
-      title: 'Warm parent summaries',
-      text: 'Download a clean one-page attendance dossier whenever a family checks in.'
-    }
-  ];
-
-  return (
-    <section id="week" className="py-24 sm:py-36 border-t border-[var(--wl-line)]">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="max-w-xl space-y-4 mb-16 sm:mb-24">
-          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--wl-accent)] font-semibold">
-            04 · Your week
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.12]">
-            Everything in its quiet
-            <span className="font-editorial-italic text-[var(--wl-accent)]"> place.</span>
+        <div className="lg:col-span-6 lg:col-start-7 space-y-10">
+          <h2 className="text-4xl sm:text-6xl font-normal text-[var(--wl-fg)] leading-[1.06]">
+            A companion at every
+            <span className="font-editorial-italic text-[var(--wl-accent)]"> step.</span>
           </h2>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12">
-          {steps.map((step) => (
-            <div key={step.num} className="pt-6 border-t border-[var(--wl-line)] space-y-3">
-              <div className="font-mono text-xs text-[var(--wl-accent)] font-semibold">{step.num}</div>
-              <h3 className="text-lg font-semibold text-[var(--wl-fg)]">{step.title}</h3>
-              <p className="text-xs sm:text-[13.5px] text-[var(--wl-muted)] leading-relaxed">{step.text}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
-
-// ── SECTION 6: LAYOUT 5 — QUIET EDITORIAL PLANS ──
-const SimplePlansSection = () => {
-  return (
-    <section id="plans" className="py-24 sm:py-36 border-t border-[var(--wl-line)]">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-        <div className="lg:col-span-5 space-y-5 pb-16 lg:pb-36">
-          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--wl-accent)] font-semibold">
-            05 · Start calmly
+          <div className="divide-y divide-[var(--wl-line)] border-t border-b border-[var(--wl-line)]">
+            {BUDDY_SCENES.map((scene) => (
+              <button
+                key={scene.id}
+                type="button"
+                onClick={() => pick(scene)}
+                className="w-full py-5 flex items-center justify-between text-left group cursor-pointer"
+              >
+                <span className={`text-lg sm:text-xl transition-colors ${selected.id === scene.id ? 'text-[var(--wl-fg)] font-medium' : 'text-[var(--wl-muted)] group-hover:text-[var(--wl-fg)]'}`}>
+                  {scene.prompt}
+                </span>
+                <ArrowRight className={`w-4 h-4 shrink-0 ${selected.id === scene.id ? 'text-[var(--wl-accent)]' : 'text-[var(--wl-faint)]'}`} />
+              </button>
+            ))}
           </div>
-          <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.12]">
-            Begin with one batch.
-            <br />
-            <span className="font-editorial-italic text-[var(--wl-accent)]">Zero pressure.</span>
-          </h2>
-          <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed">
-            Try it with one morning class first. Grow only when your faculty asks for more rooms.
+
+          <p className="text-base sm:text-lg text-[var(--wl-fg)] leading-relaxed">
+            {selected.answer}
           </p>
         </div>
+      </div>
+    </section>
+  );
+};
 
-        <div className="lg:col-span-6 lg:col-start-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="rounded-3xl border border-[var(--wl-line)] bg-[var(--wl-surface)] p-7 flex flex-col justify-between space-y-8">
-            <div className="space-y-3">
-              <div className="text-xs font-medium text-[var(--wl-muted)]">Starter Batch</div>
-              <div className="price-tag text-3xl sm:text-4xl">Free</div>
-              <p className="text-xs text-[var(--wl-muted)] leading-relaxed">
-                For solo faculty or your first study batch.
-              </p>
-              <ul className="pt-3 space-y-2.5 text-xs text-[var(--wl-fg)]">
-                <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Up to 40 students</li>
-                <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Quick daily roll call</li>
-                <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Shared notes & notices</li>
-              </ul>
+// ── SECTION 5: MINIMAL HAIRLINE ACCESS PLANS ──
+const PlansSection = () => {
+  return (
+    <section id="plans" className="py-32 sm:py-48 border-t border-[var(--wl-line)]">
+      <div className="mx-auto max-w-6xl px-6 sm:px-10 grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
+        <div className="lg:col-span-5 pb-16 lg:pb-40">
+          <h2 className="text-4xl sm:text-6xl font-normal text-[var(--wl-fg)] leading-[1.06]">
+            Start with one batch.
+          </h2>
+        </div>
+
+        <div className="lg:col-span-6 lg:col-start-7 divide-y divide-[var(--wl-line)] border-t border-b border-[var(--wl-line)]">
+          <div className="py-8 flex flex-wrap items-baseline justify-between gap-6">
+            <div className="space-y-1">
+              <div className="text-2xl sm:text-3xl text-[var(--wl-fg)]">Starter</div>
+              <p className="text-sm text-[var(--wl-muted)]">Up to 40 students · Roll call & shared notes</p>
             </div>
-            <Link to="/activate">
-              <button type="button" className="w-full wl-btn wl-btn-secondary h-10 text-xs">
-                Try Starter Free
-              </button>
-            </Link>
+            <div className="flex items-center gap-6">
+              <span className="price-tag text-3xl sm:text-4xl">Free</span>
+              <Link to="/activate" className="text-sm font-semibold text-[var(--wl-accent)] hover:underline">
+                Start →
+              </Link>
+            </div>
           </div>
 
-          <div className="rounded-3xl border-2 border-[var(--wl-accent)] bg-[var(--wl-bg)] p-7 flex flex-col justify-between space-y-8 shadow-[0_18px_40px_-20px_rgba(20,83,45,0.22)]">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--wl-accent)]">Full Academy</span>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[var(--wl-accent-soft)] text-[var(--wl-accent)] font-semibold">
-                  Most popular
-                </span>
-              </div>
-              <div className="price-tag text-3xl sm:text-4xl">₹1,999<span className="text-xs font-normal text-[var(--wl-faint)]"> / mo</span></div>
-              <p className="text-xs text-[var(--wl-muted)] leading-relaxed">
-                For growing institutes with multiple batches & faculty.
-              </p>
-              <ul className="pt-3 space-y-2.5 text-xs text-[var(--wl-fg)]">
-                <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Unlimited batches & faculty</li>
-                <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Parent call log & watchlist</li>
-                <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Printable student PDFs</li>
-              </ul>
+          <div className="py-8 flex flex-wrap items-baseline justify-between gap-6">
+            <div className="space-y-1">
+              <div className="text-2xl sm:text-3xl text-[var(--wl-fg)]">Institute</div>
+              <p className="text-sm text-[var(--wl-muted)]">Unlimited batches, faculty & printable student PDFs</p>
             </div>
-            <Link to="/activate">
-              <button type="button" className="w-full wl-btn wl-btn-primary h-10 text-xs">
-                Get Started
-              </button>
-            </Link>
+            <div className="flex items-center gap-6">
+              <span className="price-tag text-3xl sm:text-4xl">₹1,999</span>
+              <Link to="/activate" className="text-sm font-semibold text-[var(--wl-accent)] hover:underline">
+                Start →
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -1365,69 +893,48 @@ const SimplePlansSection = () => {
   );
 };
 
-// ── SECTION 7: LAYOUT 6 — CALM SPLIT FAQ ──
+// ── SECTION 6: MINIMAL QUESTIONS ──
 const FAQSection = () => {
   const [openIdx, setOpenIdx] = useState(0);
   const faqs = [
     {
-      q: 'Do teachers need training to start?',
-      a: 'Not at all. If someone can send a text message, they can take attendance, post a batch notice, or share a PDF worksheet here on day one.'
+      q: 'How do students and teachers join?',
+      a: 'Admins issue an invite code. Members activate with that code and set their own password.'
     },
     {
-      q: 'How do students and teachers join safely?',
-      a: 'Only admins generate invite codes. Students enter their invite code on activation, pick a password, and land straight inside their batch.'
+      q: 'Do parents need an account?',
+      a: 'No. Guardian numbers stay on the student profile so faculty can call or print attendance PDFs directly.'
     },
     {
-      q: 'Do parents need another login?',
-      a: 'No extra login for parents to remember. Guardian contacts live cleanly on each student card so teachers can call or download a one-page PDF report anytime.'
-    },
-    {
-      q: 'Can we switch between white and dark themes?',
-      a: 'Yes! Crisp white with dark forest green is the default for daytime classes, and the moon toggle at the top shifts softly for late-night grading.'
-    },
-    {
-      q: 'Is our batch and attendance history private?',
-      a: 'Every student record, roll call, and edit log stays scoped strictly inside your institute.'
+      q: 'Can we use light and dark themes?',
+      a: 'Yes — crisp white with dark forest green by default, or toggle dark mode anytime from the header.'
     }
   ];
 
   return (
-    <section id="faq" className="py-24 sm:py-36 border-t border-[var(--wl-line)]">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-        <div className="lg:col-span-4 space-y-4 pb-16 lg:pb-36">
-          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--wl-accent)] font-semibold">
-            06 · Honest answers
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-normal text-[var(--wl-fg)] leading-[1.15]">
-            Common questions, answered
-            <span className="font-editorial-italic text-[var(--wl-accent)]"> plainly.</span>
+    <section id="faq" className="py-32 sm:py-48 border-t border-[var(--wl-line)]">
+      <div className="mx-auto max-w-6xl px-6 sm:px-10 grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
+        <div className="lg:col-span-5 pb-16 lg:pb-40">
+          <h2 className="text-4xl sm:text-6xl font-normal text-[var(--wl-fg)] leading-[1.06]">
+            Questions.
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--wl-muted)] leading-relaxed">
-            Tap Kip anytime if you want him to walk you directly to a feature.
-          </p>
         </div>
 
-        <div className="lg:col-span-7 lg:col-start-6 divide-y divide-[var(--wl-line)] border-t border-b border-[var(--wl-line)]">
+        <div className="lg:col-span-6 lg:col-start-7 divide-y divide-[var(--wl-line)] border-t border-b border-[var(--wl-line)]">
           {faqs.map((item, idx) => {
             const isOpen = openIdx === idx;
             return (
-              <div key={item.q} className="py-5">
+              <div key={item.q} className="py-6">
                 <button
                   type="button"
                   onClick={() => setOpenIdx(isOpen ? -1 : idx)}
                   className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
                 >
-                  <span className="text-sm sm:text-base font-medium text-[var(--wl-fg)]">
-                    {item.q}
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-[var(--wl-accent)] shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
-                  />
+                  <span className="text-lg sm:text-xl text-[var(--wl-fg)]">{item.q}</span>
+                  <ChevronDown className={`w-4 h-4 text-[var(--wl-accent)] shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {isOpen && (
-                  <p className="mt-3 text-xs sm:text-[13.5px] text-[var(--wl-muted)] leading-relaxed pr-6">
+                  <p className="mt-3 text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed">
                     {item.a}
                   </p>
                 )}
@@ -1440,21 +947,17 @@ const FAQSection = () => {
   );
 };
 
-// ── FOOTER WITH COMMUNITY LINE ART + BAYER DOT WORDMARK ──
+// ── FOOTER WITH RESTORED LINE-ART COMMUNITY + BAYER DOT WORDMARK ──
 const InteractiveFooter = ({ isDark, onOpenSection }) => {
   return (
-    <footer className="border-t border-[var(--wl-line)] bg-[var(--wl-bg)] pt-20 sm:pt-28">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* Monochrome Educator & Student Community Line-Art Strip */}
-        <div className="text-center space-y-6 pb-12 sm:pb-16 border-b border-[var(--wl-line)]">
-          <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.12] max-w-2xl mx-auto">
+    <footer className="border-t border-[var(--wl-line)] bg-[var(--wl-bg)] pt-24 sm:pt-32">
+      <div className="mx-auto max-w-6xl px-6 sm:px-10">
+        <div className="text-center pb-16 border-b border-[var(--wl-line)]">
+          <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.1] max-w-2xl mx-auto mb-10">
             Built for everyone who shows up
             <span className="font-editorial-italic text-[var(--wl-accent)]"> every morning.</span>
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--wl-muted)] max-w-md mx-auto">
-            Teachers, students, coordinators, and parents — walking calmly together.
-          </p>
-          <div className="w-full flex justify-center pt-4">
+          <div className="w-full flex justify-center">
             <img
               src="/footer-crowd.webp"
               alt="IntelliX educator and student community"
@@ -1465,50 +968,20 @@ const InteractiveFooter = ({ isDark, onOpenSection }) => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 py-14">
-          <div className="md:col-span-5 space-y-3">
-            <img
-              src={isDark ? '/intellix-wordmark-white.png' : '/intellix-wordmark-black.png'}
-              alt="IntelliX"
-              className="h-6 w-auto object-contain"
-            />
-            <p className="text-xs text-[var(--wl-muted)] max-w-xs leading-relaxed">
-              A warm 3D academic workspace for coaching classes, teachers, and students. Built by Cadence Labs.
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-6 py-10 text-xs text-[var(--wl-muted)]">
+          <img
+            src={isDark ? '/intellix-wordmark-white.png' : '/intellix-wordmark-black.png'}
+            alt="IntelliX"
+            className="h-5 w-auto object-contain"
+          />
+          <div className="flex flex-wrap items-center gap-6">
+            <a href="#morning" onClick={(e) => { e.preventDefault(); onOpenSection('morning'); }} className="hover:text-[var(--wl-fg)]">Attendance</a>
+            <a href="#care" onClick={(e) => { e.preventDefault(); onOpenSection('care'); }} className="hover:text-[var(--wl-fg)]">Follow-up</a>
+            <a href="#buddy-stage" onClick={(e) => { e.preventDefault(); onOpenSection('buddy-stage'); }} className="hover:text-[var(--wl-fg)]">Buddy</a>
+            <Link to="/login" className="hover:text-[var(--wl-fg)]">Sign in</Link>
+            <Link to="/activate" className="hover:text-[var(--wl-accent)] font-medium">Get started</Link>
           </div>
-
-          <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs">
-            <div className="space-y-2.5">
-              <h5 className="font-semibold text-[var(--wl-fg)]">Walkthrough</h5>
-              <ul className="space-y-2 text-[var(--wl-muted)]">
-                <li><a href="#morning" onClick={(e) => { e.preventDefault(); onOpenSection('morning'); }} className="hover:text-[var(--wl-accent)] transition-colors">Morning check-in</a></li>
-                <li><a href="#care" onClick={(e) => { e.preventDefault(); onOpenSection('care'); }} className="hover:text-[var(--wl-accent)] transition-colors">Student care</a></li>
-                <li><a href="#buddy-stage" onClick={(e) => { e.preventDefault(); onOpenSection('buddy-stage'); }} className="hover:text-[var(--wl-accent)] transition-colors">3D Buddy</a></li>
-                <li><a href="#week" onClick={(e) => { e.preventDefault(); onOpenSection('week'); }} className="hover:text-[var(--wl-accent)] transition-colors">Weekly rhythm</a></li>
-              </ul>
-            </div>
-            <div className="space-y-2.5">
-              <h5 className="font-semibold text-[var(--wl-fg)]">Workspace</h5>
-              <ul className="space-y-2 text-[var(--wl-muted)]">
-                <li><Link to="/login" className="hover:text-[var(--wl-accent)] transition-colors">Sign in</Link></li>
-                <li><Link to="/activate" className="hover:text-[var(--wl-accent)] transition-colors">Activate invite</Link></li>
-                <li><a href="#plans" onClick={(e) => { e.preventDefault(); onOpenSection('plans'); }} className="hover:text-[var(--wl-accent)] transition-colors">Plans</a></li>
-                <li><a href="#faq" onClick={(e) => { e.preventDefault(); onOpenSection('faq'); }} className="hover:text-[var(--wl-accent)] transition-colors">Questions</a></li>
-              </ul>
-            </div>
-            <div className="space-y-2.5">
-              <h5 className="font-semibold text-[var(--wl-fg)]">Trust</h5>
-              <ul className="space-y-2 text-[var(--wl-muted)]">
-                <li><span className="inline-flex items-center gap-1.5"><Clock className="w-3 h-3 text-[var(--wl-accent)]" /> Invite-only safety</span></li>
-                <li><span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-3 h-3 text-[var(--wl-accent)]" /> Student privacy first</span></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between py-5 border-t border-[var(--wl-line)] text-[11px] text-[var(--wl-faint)] gap-2">
-          <span>© IntelliX · Crafted with care by <strong className="text-[var(--wl-fg)] font-medium">Cadence Labs</strong></span>
-          <span>Hover below for colorful pixel shimmer</span>
+          <span>© IntelliX · Cadence Labs</span>
         </div>
       </div>
 
@@ -1532,22 +1005,18 @@ export default function LandingPage() {
   const triggerMood = (nextMood) => {
     setMoodOverride(nextMood);
     if (moodTimerRef.current) clearTimeout(moodTimerRef.current);
-    moodTimerRef.current = setTimeout(() => {
-      setMoodOverride(null);
-    }, 3200);
+    moodTimerRef.current = setTimeout(() => setMoodOverride(null), 3200);
   };
 
   const scrollToSection = (sectionId) => {
     setActiveStopId(sectionId);
     const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   useEffect(() => {
     const heroTimer = setTimeout(() => setHeroMounted(true), 60);
-    const revealTimer = setTimeout(() => setSiteRevealed(true), 950);
+    const revealTimer = setTimeout(() => setSiteRevealed(true), 850);
 
     const onUserInteract = () => setSiteRevealed(true);
     window.addEventListener('scroll', onUserInteract, { passive: true, once: true });
@@ -1566,12 +1035,14 @@ export default function LandingPage() {
     };
   }, []);
 
-  // Reliable active-section tracker (finds section closest to viewport center on scroll)
+  // Debounced rAF active-section tracker (eliminates rapid scroll jitter)
   useEffect(() => {
     if (!siteRevealed) return undefined;
-    const sectionIds = Object.keys(KIP_SECTION_ANCHORS);
+    const sectionIds = Object.keys(KIP_ANCHORS);
+    let ticking = false;
 
-    const updateActiveFromScroll = () => {
+    const evaluate = () => {
+      ticking = false;
       const midY = window.innerHeight * 0.45;
       let bestId = sectionIds[0];
       let bestDist = Infinity;
@@ -1590,63 +1061,44 @@ export default function LandingPage() {
           bestId = id;
         }
       }
-      setActiveStopId(bestId);
+      setActiveStopId((prev) => (prev === bestId ? prev : bestId));
     };
 
-    updateActiveFromScroll();
-    window.addEventListener('scroll', updateActiveFromScroll, { passive: true });
-    window.addEventListener('resize', updateActiveFromScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', updateActiveFromScroll);
-      window.removeEventListener('resize', updateActiveFromScroll);
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(evaluate);
+      }
     };
+
+    evaluate();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, [siteRevealed]);
 
   return (
     <div className={`landing-page-root ${isDark ? 'dark' : 'light'} min-h-screen bg-[var(--wl-bg)] text-[var(--wl-fg)]`}>
-      <div
-        className={`transition-all duration-700 ease-out ${
-          siteRevealed ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none'
-        }`}
-      >
+      <div className={`transition-all duration-700 ${siteRevealed ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <Navbar isDark={isDark} toggleTheme={toggleTheme} onOpenSection={scrollToSection} />
       </div>
 
       <main>
-        <Hero
-          heroMounted={heroMounted}
-          siteRevealed={siteRevealed}
-          onOpenSection={scrollToSection}
-          onOpenChat={() => setChatOpen(true)}
-        />
+        <Hero heroMounted={heroMounted} />
 
-        <div
-          className={`transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            siteRevealed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
-          }`}
-        >
-          <MorningCheckinSection onBuddyReact={triggerMood} />
-          <StudentCareSection onBuddyReact={triggerMood} />
-          <Buddy3DStageSection
-            onSelectMood={triggerMood}
-            onOpenChat={() => setChatOpen(true)}
-          />
-          <WeeklyRhythmSection />
-          <SimplePlansSection />
+        <div className={`transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${siteRevealed ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+          <MorningSection onBuddyReact={triggerMood} />
+          <CareSection onBuddyReact={triggerMood} />
+          <BuddyStageSection onSelectMood={triggerMood} />
+          <PlansSection />
           <FAQSection />
         </div>
       </main>
 
-      <div
-        className={`transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          siteRevealed ? 'opacity-100 translate-y-0' : 'opacity-0 pointer-events-none'
-        }`}
-      >
+      <div className={`transition-all duration-1000 ${siteRevealed ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <InteractiveFooter isDark={isDark} onOpenSection={scrollToSection} />
       </div>
 
-      {/* ONE Persistent Live 3D Kip Gliding Across Every Section; Tap Bot to Open Helpful Chat */}
-      <Gliding3DKipCompanion
+      <Gliding3DKip
         activeStopId={activeStopId}
         isDark={isDark}
         visible={heroMounted}
