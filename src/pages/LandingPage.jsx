@@ -10,10 +10,7 @@ import {
   X,
   Layers,
   Volume2,
-  VolumeX,
-  Phone,
-  BookOpen,
-  ClipboardCheck
+  VolumeX
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
@@ -774,14 +771,13 @@ const MorningSection = ({ onBuddyReact }) => {
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           <div className="lg:col-span-5 space-y-6 pb-4 lg:pb-16">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--wl-cobalt-soft)] border border-[var(--wl-cobalt)]/25 px-3.5 py-1 text-xs font-semibold text-[var(--wl-cobalt)]">
-              <ClipboardCheck className="w-3.5 h-3.5" />
-              <span>Classroom Attendance</span>
-            </div>
             <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
               Mark lecture roll call in
               <span className="font-editorial-italic text-[var(--wl-accent)]"> seconds.</span>
             </h2>
+            <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed max-w-md">
+              Tap any student row to toggle Present, Late, or Absent live during class.
+            </p>
           </div>
 
           <div className="lg:col-span-6 lg:col-start-7 rounded-[28px] bg-[var(--wl-bg)] border-[1.5px] border-[var(--wl-line)] p-6 sm:p-8 shadow-[0_20px_50px_-24px_rgba(20,83,45,0.14)]">
@@ -859,13 +855,6 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
               />
             </div>
             <div className="p-7 sm:p-9 space-y-5">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--wl-accent)]">
-                  <Phone className="w-3.5 h-3.5" />
-                  Low-Attendance Intervention
-                </span>
-                <span className="font-mono text-xs text-[var(--wl-muted)]">Sub-75% Watchlist</span>
-              </div>
               <h3 className="text-2xl font-normal text-[var(--wl-fg)]">
                 Guide students back on track early.
               </h3>
@@ -901,31 +890,20 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
               />
             </div>
             <div className="p-7 sm:p-9 space-y-5">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 rounded-full bg-[var(--wl-cobalt-soft)] border border-[var(--wl-cobalt)]/20 px-3 py-1 text-xs font-semibold text-[var(--wl-cobalt)]">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  Batch Library & Notices
-                </span>
-                <span className="font-mono text-xs text-[var(--wl-muted)]">Role-Scoped Access</span>
-              </div>
               <h3 className="text-2xl font-normal text-[var(--wl-fg)]">
                 Lecture PDFs and batch notices in one library.
               </h3>
               <p className="text-sm text-[var(--wl-muted)] leading-relaxed">
                 Teachers upload lecture handouts and formula sheets directly to their batch. Every enrolled student receives instant notifications and keeps calm catch-up access.
               </p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                <span className="rounded-full border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-bg)] px-3.5 py-1 text-xs text-[var(--wl-fg)]">
-                  Batch Notices
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-bg)] px-3.5 py-1 text-xs text-[var(--wl-fg)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--wl-cobalt)]" />
-                  Course PDFs
-                </span>
-                <span className="rounded-full border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-bg)] px-3.5 py-1 text-xs text-[var(--wl-fg)]">
-                  Invite-Only Cohorts
-                </span>
-              </div>
+              <Link to="/activate" className="inline-block">
+                <button
+                  type="button"
+                  className="wl-btn wl-btn-secondary h-10 px-5 rounded-full text-xs font-medium hover:border-[var(--wl-cobalt)]"
+                >
+                  Open batch library
+                </button>
+              </Link>
             </div>
           </Motion.div>
         </div>

@@ -13,15 +13,15 @@ html.dark {
   --ascii: 134 239 172;
 }
 
-/* Default / Light Theme — Clean White & Dark Green */
+/* Default / Light Theme — Warm Off-White & Dark Green */
 .landing-page-root,
 .landing-page-root.light {
-  --wl-bg: #ffffff;
-  --wl-surface: #f7faf7;
-  --wl-surface-2: #edf5ee;
-  --wl-surface-3: #e0ede2;
-  --wl-line: #b9cbbd;
-  --wl-line-strong: #92ae99;
+  --wl-bg: #f5f6f2;
+  --wl-surface: #fbfcf9;
+  --wl-surface-2: #edf2eb;
+  --wl-surface-3: #e0eadf;
+  --wl-line: #b8c8bc;
+  --wl-line-strong: #8ea995;
   --wl-line-light: rgba(20, 83, 45, 0.14);
   --wl-fg: #0b1c12;
   --wl-muted: #4b6154;
@@ -42,8 +42,8 @@ html.dark {
   --btn-rim: #14532d;
   --btn-fg: #ffffff;
 
-  --btn2-from: #ffffff;
-  --btn2-to: #f4f9f4;
+  --btn2-from: #fbfcf9;
+  --btn2-to: #eff3ed;
   --btn2-rim: #9eb7a5;
 
   background-color: var(--wl-bg);
