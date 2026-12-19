@@ -1440,12 +1440,32 @@ const FAQSection = () => {
   );
 };
 
-// ── FOOTER WITH BAYER DOT WORDMARK ──
+// ── FOOTER WITH COMMUNITY LINE ART + BAYER DOT WORDMARK ──
 const InteractiveFooter = ({ isDark, onOpenSection }) => {
   return (
-    <footer className="border-t border-[var(--wl-line)] bg-[var(--wl-bg)] pt-16 sm:pt-20">
+    <footer className="border-t border-[var(--wl-line)] bg-[var(--wl-bg)] pt-20 sm:pt-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-14">
+        {/* Monochrome Educator & Student Community Line-Art Strip */}
+        <div className="text-center space-y-6 pb-12 sm:pb-16 border-b border-[var(--wl-line)]">
+          <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.12] max-w-2xl mx-auto">
+            Built for everyone who shows up
+            <span className="font-editorial-italic text-[var(--wl-accent)]"> every morning.</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-[var(--wl-muted)] max-w-md mx-auto">
+            Teachers, students, coordinators, and parents — walking calmly together.
+          </p>
+          <div className="w-full flex justify-center pt-4">
+            <img
+              src="/footer-crowd.webp"
+              alt="IntelliX educator and student community"
+              className={`w-full max-w-4xl object-contain transition-all duration-300 ${
+                isDark ? 'opacity-85 invert' : 'opacity-95'
+              }`}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 py-14">
           <div className="md:col-span-5 space-y-3">
             <img
               src={isDark ? '/intellix-wordmark-white.png' : '/intellix-wordmark-black.png'}
