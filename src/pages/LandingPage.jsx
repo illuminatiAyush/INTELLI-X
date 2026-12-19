@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion as Motion } from 'framer-motion';
+import { motion as Motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import {
   ArrowRight,
   Check,
@@ -641,133 +641,245 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
   );
 };
 
-// ── HERO: CENTERED EDITORIAL TEXT ABOVE FULL-WIDTH CLASSROOM SCENE ──
+// ── HERO: CENTERED EDITORIAL TEXT ABOVE EDGE-TO-EDGE PARALLAX CLASSROOM ──
 const Hero = ({ isDark }) => {
+  const heroRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start']
+  });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 24, mass: 0.45 });
+
+  const imgScale = useTransform(smoothProgress, [0, 1], [1.0, 1.14]);
+  const imgY = useTransform(smoothProgress, [0, 1], ['0%', '-10%']);
+  const frameTiltX = useTransform(smoothProgress, [0, 0.55], [5.5, 0]);
+  const topRadius = useTransform(smoothProgress, [0, 0.45], [38, 0]);
+  const mistOpacity = useTransform(smoothProgress, [0, 0.4], [0.85, 0.15]);
+
   return (
     <section
       id="hero"
-      className="relative pt-8 sm:pt-12 pb-10 sm:pb-14 px-4 sm:px-8 overflow-hidden"
+      ref={heroRef}
+      className="relative pt-10 sm:pt-14 pb-0 overflow-hidden"
     >
-      <div className="pointer-events-none absolute inset-0">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px]">
         <AsciiField opacity={0.32} />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-6xl rounded-[36px] sm:rounded-[48px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)]/92 backdrop-blur-xl px-5 pt-10 pb-5 sm:px-10 sm:pt-14 sm:pb-8 shadow-[0_24px_60px_-28px_rgba(11,28,18,0.14)] overflow-hidden">
-        {/* Centered Headline + Actions */}
-        <div className="max-w-3xl mx-auto text-center space-y-6 pb-8 sm:pb-10">
-          <h1 className="text-4xl sm:text-6xl lg:text-[72px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.03]">
-            Academic clarity
-            <br />
-            <span className="text-[var(--wl-muted)]">for every </span>
-            <span className="font-editorial-italic text-[var(--wl-accent)]">classroom.</span>
-          </h1>
+      {/* Centered Headline + Actions */}
+      <div className="relative z-10 max-w-4xl mx-auto px-6 text-center space-y-6 pb-8 sm:pb-12">
+        <h1 className="text-4xl sm:text-6xl lg:text-[74px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.03]">
+          Academic clarity
+          <br />
+          <span className="text-[var(--wl-muted)]">for every </span>
+          <span className="font-editorial-italic text-[var(--wl-accent)]">classroom.</span>
+        </h1>
 
-          <div className="flex items-center justify-center gap-5 pt-1">
-            <Link to="/activate">
-              <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 rounded-full text-[15px]">
-                <RollText icon={ArrowRight}>Get started</RollText>
-              </button>
-            </Link>
-            <Link
-              to="/login"
-              className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-cobalt)] px-2 py-2 transition-colors"
-            >
-              Sign in
-            </Link>
-          </div>
+        <div className="flex items-center justify-center gap-5 pt-1">
+          <Link to="/activate">
+            <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 rounded-full text-[15px]">
+              <RollText icon={ArrowRight}>Get started</RollText>
+            </button>
+          </Link>
+          <Link
+            to="/login"
+            className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-cobalt)] px-2 py-2 transition-colors"
+          >
+            Sign in
+          </Link>
         </div>
+      </div>
 
-        {/* Bottom Panoramic Classroom Visual */}
-        <div className="relative rounded-[24px] sm:rounded-[32px] overflow-hidden border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-bg)] shadow-[0_18px_46px_-26px_rgba(29,78,216,0.14)]">
-          <img
+      {/* Extreme Edge-to-Edge Full-Bleed Panoramic Classroom with Scroll Physics */}
+      <div className="relative z-10 w-full" style={{ perspective: '1400px' }}>
+        <Motion.div
+          style={{
+            rotateX: frameTiltX,
+            borderTopLeftRadius: topRadius,
+            borderTopRightRadius: topRadius,
+            transformOrigin: 'center bottom'
+          }}
+          className="relative w-full overflow-hidden border-t-[1.5px] border-b-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] shadow-[0_-18px_50px_-28px_rgba(11,28,18,0.16)] will-change-transform"
+        >
+          <Motion.div
+            aria-hidden="true"
+            style={{ opacity: mistOpacity }}
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 sm:h-24 bg-gradient-to-b from-[var(--wl-bg)]/85 via-[var(--wl-bg)]/30 to-transparent"
+          />
+          <Motion.img
             src="/assets/classroom/hero-classroom.jpg"
             alt="Sunlit modern coaching lecture room with curved student desks and chalkboard"
-            className={`w-full h-[210px] sm:h-[300px] lg:h-[340px] object-cover object-center transition-all duration-300 ${
-              isDark ? 'brightness-[0.86] contrast-[1.06]' : ''
+            style={{ scale: imgScale, y: imgY }}
+            className={`w-full h-[260px] sm:h-[380px] lg:h-[460px] object-cover object-center will-change-transform transition-[filter] duration-300 ${
+              isDark ? 'brightness-[0.84] contrast-[1.06]' : ''
             }`}
           />
-        </div>
+        </Motion.div>
       </div>
     </section>
   );
 };
 
 // ── SEPARATED CURVED SECTION 1: LIVE CLASSROOM ATTENDANCE ──
-const MorningSection = ({ onBuddyReact }) => {
-  const [roster, setRoster] = useState([
-    { id: 1, name: 'Aarav Mehta', roll: 'JEE-A04', status: 'Present' },
-    { id: 2, name: 'Riya Sen', roll: 'JEE-A09', status: 'Present' },
-    { id: 3, name: 'Kabir Joshi', roll: 'JEE-A14', status: 'Late' },
-    { id: 4, name: 'Ananya Nair', roll: 'JEE-A18', status: 'Absent' }
-  ]);
+const BATCH_ROSTERS = {
+  jee: {
+    title: 'Alpha JEE 2026 · Physics',
+    slot: '08:30 AM · Room 204',
+    students: [
+      { id: 1, name: 'Aarav Mehta', roll: 'JEE-A04', status: 'Present' },
+      { id: 2, name: 'Riya Sen', roll: 'JEE-A09', status: 'Present' },
+      { id: 3, name: 'Kabir Joshi', roll: 'JEE-A14', status: 'Late' },
+      { id: 4, name: 'Ananya Nair', roll: 'JEE-A18', status: 'Absent' }
+    ]
+  },
+  neet: {
+    title: 'Beta NEET 2026 · Biology',
+    slot: '10:15 AM · Lab B',
+    students: [
+      { id: 5, name: 'Diya Kapoor', roll: 'MED-B02', status: 'Present' },
+      { id: 6, name: 'Vihaan Rao', roll: 'MED-B07', status: 'Present' },
+      { id: 7, name: 'Sana Verma', roll: 'MED-B11', status: 'Present' },
+      { id: 8, name: 'Rohan Iyer', roll: 'MED-B19', status: 'Late' }
+    ]
+  }
+};
 
-  const cycleStatus = (id) => {
-    const order = ['Present', 'Late', 'Absent'];
-    setRoster((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-        const next = order[(order.indexOf(item.status) + 1) % order.length];
-        onBuddyReact('happy');
-        return { ...item, status: next };
-      })
-    );
+const MorningSection = ({ onBuddyReact }) => {
+  const [batchKey, setBatchKey] = useState('jee');
+  const [rosters, setRosters] = useState({
+    jee: BATCH_ROSTERS.jee.students,
+    neet: BATCH_ROSTERS.neet.students
+  });
+  const [lastUpdated, setLastUpdated] = useState('Tap any status to record live');
+
+  const activeBatch = BATCH_ROSTERS[batchKey];
+  const roster = rosters[batchKey];
+
+  const setStudentStatus = (id, name, nextStatus) => {
+    setRosters((prev) => ({
+      ...prev,
+      [batchKey]: prev[batchKey].map((item) => (item.id === id ? { ...item, status: nextStatus } : item))
+    }));
+    setLastUpdated(`Updated ${name} → ${nextStatus}`);
+    onBuddyReact(nextStatus === 'Absent' ? 'wink' : 'happy');
   };
 
-  const presentCount = roster.filter((r) => r.status !== 'Absent').length;
+  const presentCount = roster.filter((r) => r.status === 'Present').length;
+  const lateCount = roster.filter((r) => r.status === 'Late').length;
+  const absentCount = roster.filter((r) => r.status === 'Absent').length;
+  const total = roster.length || 1;
+  const attendedPct = Math.round(((presentCount + lateCount) / total) * 100);
 
   return (
-    <section id="morning" className="py-16 sm:py-24 px-4 sm:px-8">
+    <section id="morning" className="py-20 sm:py-28 px-4 sm:px-8">
       <Motion.div
         {...sectionReveal}
         className="mx-auto max-w-6xl rounded-[38px] sm:rounded-[48px] bg-[var(--wl-surface)] border-[1.5px] border-[var(--wl-line)] px-6 py-14 sm:px-14 sm:py-20 shadow-[0_18px_50px_-30px_rgba(11,28,18,0.12)]"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          <div className="lg:col-span-5 space-y-6 pb-4 lg:pb-16">
-            <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
-              Mark lecture roll call in
-              <span className="font-editorial-italic text-[var(--wl-accent)]"> seconds.</span>
-            </h2>
-            <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed max-w-md">
-              Tap any student row to toggle Present, Late, or Absent live during class.
-            </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+          <div className="lg:col-span-5 space-y-7">
+            <div className="space-y-4">
+              <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
+                Mark lecture roll call in
+                <span className="font-editorial-italic text-[var(--wl-accent)]"> seconds.</span>
+              </h2>
+              <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed max-w-md">
+                Every lecture opens a fast register. Faculty toggle attendance per student while audit logs and parent alerts stay synced automatically.
+              </p>
+            </div>
+
+            {/* Live Attendance Breakdown Meter (Zero Pillboxes) */}
+            <div className="pt-4 border-t border-[var(--wl-line)] space-y-3 max-w-md">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs font-semibold text-[var(--wl-fg)]">Live Session Rate</span>
+                <span className="font-mono text-xl font-bold text-[var(--wl-accent)]">{attendedPct}%</span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-[var(--wl-surface-2)] overflow-hidden flex">
+                <div
+                  className="h-full bg-[var(--wl-accent)] transition-all duration-300"
+                  style={{ width: `${(presentCount / total) * 100}%` }}
+                />
+                <div
+                  className="h-full bg-[var(--wl-cobalt)] transition-all duration-300"
+                  style={{ width: `${(lateCount / total) * 100}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between font-mono text-[11px] text-[var(--wl-muted)]">
+                <span>{presentCount} Present</span>
+                <span className="text-[var(--wl-cobalt)]">{lateCount} Late</span>
+                <span>{absentCount} Absent</span>
+              </div>
+            </div>
           </div>
 
           <div className="lg:col-span-6 lg:col-start-7 rounded-[28px] bg-[var(--wl-bg)] border-[1.5px] border-[var(--wl-line)] p-6 sm:p-8 shadow-[0_20px_50px_-24px_rgba(20,83,45,0.14)]">
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--wl-line)]">
+            {/* Batch Switcher Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--wl-line)]">
               <div>
-                <h3 className="text-base font-semibold text-[var(--wl-fg)]">Alpha JEE 2026 · Physics Lecture</h3>
-                <p className="text-xs text-[var(--wl-faint)] mt-0.5">Tap any row to mark attendance</p>
+                <h3 className="text-base font-semibold text-[var(--wl-fg)]">{activeBatch.title}</h3>
+                <p className="font-mono text-[11px] text-[var(--wl-faint)] mt-0.5">{activeBatch.slot}</p>
               </div>
-              <span className="font-mono text-xs font-semibold px-3 py-1 rounded-full bg-[var(--wl-accent-soft)] text-[var(--wl-accent)]">
-                {presentCount}/{roster.length} here
-              </span>
+              <div className="inline-flex rounded-xl border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] p-0.5">
+                {['jee', 'neet'].map((key) => {
+                  const active = batchKey === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setBatchKey(key)}
+                      className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--wl-accent)] text-white dark:text-[#052e16]'
+                          : 'text-[var(--wl-muted)] hover:text-[var(--wl-fg)]'
+                      }`}
+                    >
+                      {key === 'jee' ? 'JEE' : 'NEET'}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="space-y-2.5">
-              {roster.map((stu) => {
-                const badgeStyle =
-                  stu.status === 'Present'
-                    ? 'bg-[var(--wl-accent)] text-white dark:text-[#052e16] border-transparent'
-                    : stu.status === 'Late'
-                      ? 'bg-[var(--wl-cobalt-soft)] text-[var(--wl-cobalt)] border-[var(--wl-cobalt)]/30'
-                      : 'bg-transparent text-[var(--wl-faint)] border-[var(--wl-line)]';
-                return (
-                  <button
-                    key={stu.id}
-                    type="button"
-                    onClick={() => cycleStatus(stu.id)}
-                    className="w-full flex items-center justify-between rounded-2xl border-[1.5px] border-[var(--wl-line)] hover:border-[var(--wl-accent)]/60 px-4 py-3.5 transition-all text-left cursor-pointer"
-                  >
-                    <div>
-                      <div className="text-sm font-medium text-[var(--wl-fg)]">{stu.name}</div>
-                      <div className="font-mono text-[11px] text-[var(--wl-faint)]">{stu.roll}</div>
-                    </div>
-                    <span className={`rounded-full border px-3.5 py-1 text-xs font-medium transition-colors ${badgeStyle}`}>
-                      {stu.status}
-                    </span>
-                  </button>
-                );
-              })}
+              {roster.map((stu) => (
+                <div
+                  key={stu.id}
+                  className="w-full flex items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)]/70 px-4 py-3 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-[var(--wl-fg)] truncate">{stu.name}</div>
+                    <div className="font-mono text-[11px] text-[var(--wl-faint)]">{stu.roll}</div>
+                  </div>
+                  <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--wl-line)] bg-[var(--wl-bg)] p-1 shrink-0">
+                    {['Present', 'Late', 'Absent'].map((statusOpt) => {
+                      const active = stu.status === statusOpt;
+                      const activeClass =
+                        statusOpt === 'Present'
+                          ? 'bg-[var(--wl-accent)] text-white dark:text-[#052e16]'
+                          : statusOpt === 'Late'
+                            ? 'bg-[var(--wl-cobalt)] text-white'
+                            : 'bg-[var(--wl-fg)] text-[var(--wl-bg)]';
+                      return (
+                        <button
+                          key={statusOpt}
+                          type="button"
+                          onClick={() => setStudentStatus(stu.id, stu.name, statusOpt)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                            active ? activeClass : 'text-[var(--wl-muted)] hover:text-[var(--wl-fg)]'
+                          }`}
+                        >
+                          {statusOpt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-[var(--wl-line)] flex items-center justify-between text-[11px] font-mono text-[var(--wl-faint)]">
+              <span>{lastUpdated}</span>
+              <span>Audit Ready</span>
             </div>
           </div>
         </div>
@@ -922,21 +1034,21 @@ const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, o
         className="mx-auto max-w-6xl rounded-[40px] sm:rounded-[52px] bg-[#0e2e1a] dark:bg-[#0d1f14] text-[#f4faf5] px-6 py-14 sm:px-14 sm:py-20 border border-[#1d4c2f]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Framer Mascot Speech Bubble + 3D Kip Showcase (no cluttered pill strips below) */}
+          {/* Framer Mascot Speech Bubble + 3D Kip Studio Stage */}
           <div className="lg:col-span-5 flex flex-col items-center">
-            <div className="mb-2">
+            <div className="mb-3">
               <div className="rounded-2xl rounded-bl-sm bg-white/12 border border-[#60a5fa]/30 backdrop-blur-md px-4 py-3 text-xs sm:text-sm text-[#e8f8ed] max-w-[290px] leading-relaxed">
                 {selected.answer}
               </div>
             </div>
-            <div className="w-[240px] h-[250px] sm:w-[290px] sm:h-[300px]">
+            <div className="relative flex items-center justify-center w-[250px] h-[250px] sm:w-[300px] sm:h-[300px] rounded-full bg-[radial-gradient(circle_at_center,rgba(74,222,128,0.16)_0%,rgba(59,130,246,0.08)_46%,transparent_74%)] border border-white/10">
               <Kip3DBuddy
                 isDark={isDark}
                 mood={moodOverride || selected.mood}
                 scale={1.08}
                 soundEnabled={soundEnabled}
                 onTap={onTapMascot}
-                className="w-full h-full"
+                className="w-full h-full bg-transparent"
               />
             </div>
           </div>
@@ -976,6 +1088,21 @@ const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, o
 
 // ── SEPARATED CURVED SECTION 4: ACCESS & PLANS ──
 const PlansSection = () => {
+  const guarantees = [
+    {
+      title: 'Invite-only student activation',
+      detail: 'Admins issue 6-character codes so only enrolled students and assigned teachers enter.'
+    },
+    {
+      title: 'Role-isolated operational views',
+      detail: 'Dedicated dashboards for Admin, Faculty, and Students backed by Supabase RLS.'
+    },
+    {
+      title: 'Exportable accountability',
+      detail: 'Download formatted attendance dossiers for parents and track every edit in the audit log.'
+    }
+  ];
+
   return (
     <section id="plans" className="py-16 sm:py-24 px-4 sm:px-8">
       <Motion.div
@@ -983,11 +1110,25 @@ const PlansSection = () => {
         className="mx-auto max-w-6xl rounded-[38px] sm:rounded-[48px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] px-6 py-14 sm:px-14 sm:py-20 shadow-[0_18px_50px_-30px_rgba(11,28,18,0.12)]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          <div className="lg:col-span-5">
-            <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
-              Start with one coaching
-              <span className="font-editorial-italic text-[var(--wl-accent)]"> batch.</span>
-            </h2>
+          <div className="lg:col-span-5 space-y-8">
+            <div className="space-y-4">
+              <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
+                Start with one coaching
+                <span className="font-editorial-italic text-[var(--wl-accent)]"> batch.</span>
+              </h2>
+              <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed">
+                Launch with a single cohort in minutes and expand to full multi-batch operations without changing systems.
+              </p>
+            </div>
+
+            <div className="border-t border-[var(--wl-line)] divide-y divide-[var(--wl-line)]">
+              {guarantees.map((item) => (
+                <div key={item.title} className="py-4 space-y-1">
+                  <div className="text-sm font-semibold text-[var(--wl-fg)]">{item.title}</div>
+                  <p className="text-xs text-[var(--wl-muted)] leading-relaxed">{item.detail}</p>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="lg:col-span-6 lg:col-start-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -998,34 +1139,44 @@ const PlansSection = () => {
                   Starter Batch
                 </div>
                 <div className="price-tag text-3xl sm:text-4xl">Free</div>
-                <ul className="pt-3 space-y-2.5 text-xs text-[var(--wl-fg)]">
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Up to 40 students</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Lecture roll call & notices</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Batch study resources</li>
+                <p className="text-xs text-[var(--wl-muted)]">Ideal for single-cohort pilots and new classrooms.</p>
+                <ul className="pt-3 border-t border-[var(--wl-line)] space-y-2.5 text-xs text-[var(--wl-fg)]">
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Up to 40 active students</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Lecture roll call & notices</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Batch study resource library</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Invite-code onboarding</li>
                 </ul>
               </div>
-              <Link to="/activate">
-                <button type="button" className="w-full wl-btn wl-btn-secondary h-10 rounded-full text-xs">
-                  Start free
-                </button>
-              </Link>
+              <div className="space-y-2.5">
+                <Link to="/activate" className="block">
+                  <button type="button" className="w-full wl-btn wl-btn-secondary h-10 rounded-full text-xs">
+                    Start free
+                  </button>
+                </Link>
+                <div className="text-center font-mono text-[10px] text-[var(--wl-faint)]">No card required</div>
+              </div>
             </div>
 
             <div className="rounded-[28px] border-2 border-[var(--wl-accent)] bg-[var(--wl-bg)] p-7 flex flex-col justify-between space-y-7 shadow-[0_18px_40px_-20px_rgba(20,83,45,0.22)]">
               <div className="space-y-3">
                 <div className="text-xs font-semibold text-[var(--wl-accent)]">Full Institute</div>
                 <div className="price-tag text-3xl sm:text-4xl">₹1,999<span className="text-xs font-normal text-[var(--wl-faint)]"> / mo</span></div>
-                <ul className="pt-3 space-y-2.5 text-xs text-[var(--wl-fg)]">
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Unlimited batches & teachers</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Parent call log & watchlist</li>
-                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> Student PDF reports & audit</li>
+                <p className="text-xs text-[var(--wl-muted)]">Complete academic command center for coaching teams.</p>
+                <ul className="pt-3 border-t border-[var(--wl-line)] space-y-2.5 text-xs text-[var(--wl-fg)]">
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Unlimited batches & faculty</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Sub-75% parent watchlist & logs</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Student PDF reports & analytics</li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Full immutable audit history</li>
                 </ul>
               </div>
-              <Link to="/activate">
-                <button type="button" className="w-full wl-btn wl-btn-primary h-10 rounded-full text-xs">
-                  Get started
-                </button>
-              </Link>
+              <div className="space-y-2.5">
+                <Link to="/activate" className="block">
+                  <button type="button" className="w-full wl-btn wl-btn-primary h-10 rounded-full text-xs">
+                    Get started
+                  </button>
+                </Link>
+                <div className="text-center font-mono text-[10px] text-[var(--wl-faint)]">Includes all batches</div>
+              </div>
             </div>
           </div>
         </div>
@@ -1113,20 +1264,37 @@ const InteractiveFooter = ({ isDark, onOpenSection }) => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-6 py-10 text-xs text-[var(--wl-muted)]">
-          <img
-            src={isDark ? '/intellix-wordmark-white.png' : '/intellix-wordmark-black.png'}
-            alt="IntelliX"
-            className="h-5 w-auto object-contain"
-          />
-          <div className="flex flex-wrap items-center gap-6">
-            <a href="#morning" onClick={(e) => { e.preventDefault(); onOpenSection('morning'); }} className="hover:text-[var(--wl-fg)]">Attendance</a>
-            <a href="#academia" onClick={(e) => { e.preventDefault(); onOpenSection('academia'); }} className="hover:text-[var(--wl-fg)]">Classrooms</a>
-            <a href="#buddy-stage" onClick={(e) => { e.preventDefault(); onOpenSection('buddy-stage'); }} className="hover:text-[var(--wl-fg)]">Mascot Studio</a>
-            <Link to="/login" className="hover:text-[var(--wl-fg)]">Sign in</Link>
-            <Link to="/activate" className="hover:text-[var(--wl-accent)] font-medium">Get started</Link>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 py-12 text-xs text-[var(--wl-muted)]">
+          <div className="md:col-span-5 space-y-3">
+            <img
+              src={isDark ? '/intellix-wordmark-white.png' : '/intellix-wordmark-black.png'}
+              alt="IntelliX"
+              className="h-5 w-auto object-contain"
+            />
+            <p className="max-w-xs leading-relaxed">
+              Academic operations built for calm, accountable coaching institutes.
+            </p>
+            <div className="font-mono text-[11px] text-[var(--wl-faint)]">© IntelliX · Cadence Labs</div>
           </div>
-          <span>© IntelliX · Cadence Labs</span>
+
+          <div className="md:col-span-3 md:col-start-7 space-y-2.5">
+            <div className="font-semibold text-[var(--wl-fg)]">Platform</div>
+            <div className="flex flex-col space-y-2">
+              <a href="#morning" onClick={(e) => { e.preventDefault(); onOpenSection('morning'); }} className="hover:text-[var(--wl-cobalt)] transition-colors">Attendance</a>
+              <a href="#academia" onClick={(e) => { e.preventDefault(); onOpenSection('academia'); }} className="hover:text-[var(--wl-cobalt)] transition-colors">Classrooms</a>
+              <a href="#buddy-stage" onClick={(e) => { e.preventDefault(); onOpenSection('buddy-stage'); }} className="hover:text-[var(--wl-cobalt)] transition-colors">Mascot Studio</a>
+              <a href="#plans" onClick={(e) => { e.preventDefault(); onOpenSection('plans'); }} className="hover:text-[var(--wl-cobalt)] transition-colors">Plans</a>
+            </div>
+          </div>
+
+          <div className="md:col-span-3 space-y-2.5">
+            <div className="font-semibold text-[var(--wl-fg)]">Institute Access</div>
+            <div className="flex flex-col space-y-2">
+              <Link to="/login" className="hover:text-[var(--wl-cobalt)] transition-colors">Sign in</Link>
+              <Link to="/activate" className="hover:text-[var(--wl-accent)] font-medium transition-colors">Activate invite code</Link>
+              <a href="#faq" onClick={(e) => { e.preventDefault(); onOpenSection('faq'); }} className="hover:text-[var(--wl-cobalt)] transition-colors">Common questions</a>
+            </div>
+          </div>
         </div>
       </div>
 

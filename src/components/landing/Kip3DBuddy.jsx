@@ -75,31 +75,65 @@ export default function Kip3DBuddy({
     if (!container) return undefined;
 
     let renderer;
+    let domEl = null;
+    let animId = 0;
+    let resizeObs = null;
+    let shadowTex = null;
+    let handleWindowPointerMove = null;
+    let handlePointerDown = null;
+    let handleClick = null;
+    let handleContextLost = null;
+    let scene = null;
+
+    const mountSvgFallback = () => {
+      if (domEl && domEl.parentNode === container) container.removeChild(domEl);
+      container.classList.add('flex', 'items-center', 'justify-center');
+      const wrap = document.createElement('div');
+      wrap.className = 'buddy-float flex flex-col items-center justify-center w-40 h-40 rounded-full bg-[#14532d]/15 border border-[#4ade80]/30';
+      wrap.innerHTML = `<svg viewBox="0 0 120 120" class="w-28 h-28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="88" rx="22" ry="18" fill="#14532d"/>
+        <rect x="26" y="28" width="68" height="50" rx="24" fill="#f8fbf8" stroke="#14532d" stroke-width="3"/>
+        <rect x="34" y="38" width="52" height="30" rx="14" fill="#06160c"/>
+        <rect x="44" y="47" width="8" height="12" rx="4" fill="#4ade80"/>
+        <rect x="68" y="47" width="8" height="12" rx="4" fill="#4ade80"/>
+        <path d="M51 62 Q60 67 69 62" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="60" cy="18" r="5" fill="#4ade80"/>
+        <line x1="60" y1="22" x2="60" y2="28" stroke="#14532d" stroke-width="3"/>
+      </svg>`;
+      wrap.dataset.kipFallback = '1';
+      container.appendChild(wrap);
+    };
+
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
-        antialias: true
+        antialias: true,
+        premultipliedAlpha: true,
+        powerPreference: 'high-performance'
       });
-    } catch {
-      container.classList.add('flex', 'items-center', 'justify-center');
-      const badge = document.createElement('div');
-      badge.className = 'w-24 h-24 rounded-full bg-[var(--wl-accent)] text-white flex items-center justify-center shadow-lg font-mono text-sm font-bold';
-      badge.textContent = 'KIP';
-      container.appendChild(badge);
-      return () => {
-        if (badge.parentNode === container) container.removeChild(badge);
+      if (!renderer || !renderer.getContext()) {
+        throw new Error('No WebGL context');
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(dpr);
+      renderer.setClearColor(0x000000, 0);
+      renderer.setClearAlpha(0);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      domEl = renderer.domElement;
+      domEl.style.width = '100%';
+      domEl.style.height = '100%';
+      domEl.style.display = 'block';
+      domEl.style.background = 'transparent';
+
+      handleContextLost = (ev) => {
+        ev.preventDefault();
+        cancelAnimationFrame(animId);
+        mountSvgFallback();
       };
-    }
+      domEl.addEventListener('webglcontextlost', handleContextLost, false);
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    renderer.setPixelRatio(dpr);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    renderer.domElement.style.display = 'block';
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
+      scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
     camera.position.set(0, 0.18, 5.8);
 
@@ -384,7 +418,7 @@ export default function Kip3DBuddy({
       sCtx.fillStyle = grad;
       sCtx.fillRect(0, 0, 128, 128);
     }
-    const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+    shadowTex = new THREE.CanvasTexture(shadowCanvas);
     const shadowMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1.85, 1.85),
       new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.65, depthWrite: false })
@@ -397,7 +431,6 @@ export default function Kip3DBuddy({
     const pointerCurrent = { x: 0, y: 0 };
     let pointerDownPos = null;
     let boostTimer = 0;
-    let animId = 0;
     let nextBlinkAt = 1.4;
     let doubleBlinkQueued = false;
     let lastWidth = 0;
@@ -408,7 +441,7 @@ export default function Kip3DBuddy({
       if (soundRef.current) playMascotChime(moodRef.current);
     };
 
-    const handleWindowPointerMove = (e) => {
+    handleWindowPointerMove = (e) => {
       if (!interactive) return;
       const nx = (e.clientX / (window.innerWidth || 1)) * 2 - 1;
       const ny = -(e.clientY / (window.innerHeight || 1)) * 2 + 1;
@@ -416,11 +449,11 @@ export default function Kip3DBuddy({
       pointerTarget.y = Math.max(-1, Math.min(1, ny));
     };
 
-    const handlePointerDown = (e) => {
+    handlePointerDown = (e) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
     };
 
-    const handleClick = (e) => {
+    handleClick = (e) => {
       if (pointerDownPos && Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 12) {
         return;
       }
@@ -443,11 +476,10 @@ export default function Kip3DBuddy({
       renderer.setSize(w, h, false);
     };
 
-    const resizeObs = new ResizeObserver(updateRendererSize);
+    resizeObs = new ResizeObserver(updateRendererSize);
     resizeObs.observe(container);
     updateRendererSize();
 
-    const domEl = renderer.domElement;
     window.addEventListener('pointermove', handleWindowPointerMove, { passive: true });
     domEl.addEventListener('pointerdown', handlePointerDown);
     domEl.addEventListener('click', handleClick);
@@ -549,32 +581,43 @@ export default function Kip3DBuddy({
         m.scale.setScalar(0.85 + Math.sin(t * 3.6 + idx) * 0.2 + boostFactor * 0.35);
       });
 
+      renderer.clear();
       renderer.render(scene, camera);
     };
 
-    // Draw initial frame immediately on mount
+    // Draw initial frame immediately on mount and append only if WebGL render succeeds
+    renderer.clear();
     renderer.render(scene, camera);
+    container.appendChild(domEl);
     animate();
+    } catch {
+      mountSvgFallback();
+    }
 
     return () => {
       cancelAnimationFrame(animId);
-      resizeObs.disconnect();
-      window.removeEventListener('pointermove', handleWindowPointerMove);
-      domEl.removeEventListener('pointerdown', handlePointerDown);
-      domEl.removeEventListener('click', handleClick);
+      if (resizeObs) resizeObs.disconnect();
+      if (handleWindowPointerMove) window.removeEventListener('pointermove', handleWindowPointerMove);
+      if (domEl && handlePointerDown) domEl.removeEventListener('pointerdown', handlePointerDown);
+      if (domEl && handleClick) domEl.removeEventListener('click', handleClick);
+      if (domEl && handleContextLost) domEl.removeEventListener('webglcontextlost', handleContextLost);
 
-      scene.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach((mat) => mat.dispose());
-          else obj.material.dispose();
-        }
-      });
-      shadowTex.dispose();
-      renderer.dispose();
-      if (domEl.parentNode === container) {
+      if (scene) {
+        scene.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach((mat) => mat.dispose());
+            else obj.material.dispose();
+          }
+        });
+      }
+      if (shadowTex) shadowTex.dispose();
+      if (renderer) renderer.dispose();
+      if (domEl && domEl.parentNode === container) {
         container.removeChild(domEl);
       }
+      const fallbackEl = container.querySelector('[data-kip-fallback="1"]');
+      if (fallbackEl) container.removeChild(fallbackEl);
     };
   }, [interactive, scale]);
 
