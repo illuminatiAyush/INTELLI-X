@@ -300,12 +300,12 @@ function DotWordmark({ text = 'IntelliX' }) {
 
 // ── GLIDING SECTION ANCHORS (GPU translate3d + scale ONLY — zero canvas resize flicker) ──
 const KIP_ANCHORS = {
-  hero: { id: 'hero', label: 'Hero', mood: 'wave', xVw: 66, yVh: 22, scale: 1.15, side: 'right' },
-  morning: { id: 'morning', label: 'Roll call', mood: 'happy', xVw: 9, yVh: 52, scale: 0.78, side: 'left' },
-  care: { id: 'care', label: 'Follow-up', mood: 'study', xVw: 10, yVh: 24, scale: 0.82, side: 'left' },
-  'buddy-stage': { id: 'buddy-stage', label: 'Studio', mood: 'wave', xVw: 12, yVh: 26, scale: 1.12, side: 'left' },
-  plans: { id: 'plans', label: 'Access', mood: 'happy', xVw: 10, yVh: 52, scale: 0.8, side: 'left' },
-  faq: { id: 'faq', label: 'Questions', mood: 'wave', xVw: 10, yVh: 50, scale: 0.78, side: 'left' }
+  hero: { id: 'hero', label: 'Hero', mood: 'wave', xCss: 'calc(50vw - 132px)', yCss: '11vh', scale: 0.92, side: 'center' },
+  morning: { id: 'morning', label: 'Roll call', mood: 'happy', xCss: '9vw', yCss: '52vh', scale: 0.78, side: 'left' },
+  care: { id: 'care', label: 'Follow-up', mood: 'study', xCss: '10vw', yCss: '24vh', scale: 0.82, side: 'left' },
+  'buddy-stage': { id: 'buddy-stage', label: 'Studio', mood: 'wave', xCss: '12vw', yCss: '26vh', scale: 1.12, side: 'left' },
+  plans: { id: 'plans', label: 'Access', mood: 'happy', xCss: '10vw', yCss: '52vh', scale: 0.8, side: 'left' },
+  faq: { id: 'faq', label: 'Questions', mood: 'wave', xCss: '10vw', yCss: '50vh', scale: 0.78, side: 'left' }
 };
 
 function solveBuddyRequest(rawText, { scrollToSection, toggleTheme, navigate, setMoodOverride }) {
@@ -403,7 +403,7 @@ function Gliding3DKip({
   // Fixed CSS box dimensions so WebGL buffer NEVER resizes mid-glide
   const transformStyle = isDesktop
     ? {
-        transform: `translate3d(${anchor.xVw}vw, ${anchor.yVh}vh, 0) scale(${anchor.scale})`,
+        transform: `translate3d(${anchor.xCss}, ${anchor.yCss}, 0) scale(${anchor.scale})`,
         transition: 'transform 1050ms cubic-bezier(0.22, 1, 0.36, 1)'
       }
     : {
@@ -615,38 +615,40 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
   );
 };
 
-// ── HERO: MONUMENTAL TYPE + SWEEPING OPEN SPACE ──
+// ── CENTERED HERO: SCULPTURAL 3D KIP + MONUMENTAL TYPE ──
 const Hero = ({ heroMounted }) => {
   return (
-    <section id="hero" className="relative min-h-[84vh] flex items-center py-24 sm:py-36 overflow-hidden">
+    <section
+      id="hero"
+      className="relative min-h-[88vh] flex flex-col items-center justify-center text-center pt-20 pb-24 sm:pt-28 sm:pb-32 overflow-hidden"
+    >
       <div className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${heroMounted ? 'opacity-100' : 'opacity-0'}`}>
-        <AsciiField opacity={0.5} />
+        <AsciiField opacity={0.48} />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-6xl px-6 sm:px-10 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-12">
-          <div
-            className={`lg:col-span-7 transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              heroMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-            }`}
-          >
-            <h1 className="text-5xl sm:text-7xl lg:text-[84px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.02]">
-              Don&apos;t just run classes.
-              <br />
-              <span className="text-[var(--wl-muted)]">Show the </span>
-              <span className="font-editorial-italic text-[var(--wl-accent)]">results.</span>
-            </h1>
+      <div className="relative z-10 mx-auto max-w-4xl px-6 sm:px-10 w-full flex flex-col items-center">
+        {/* Open Centered Sanctuary for Gliding 3D Kip */}
+        <div className="hidden lg:block h-[230px] w-full" aria-hidden="true" />
 
-            <div className="mt-10 sm:mt-12">
-              <Link to="/activate">
-                <button type="button" className="group wl-btn wl-btn-primary h-12 px-7 text-[15px]">
-                  <RollText icon={ArrowRight}>Get started</RollText>
-                </button>
-              </Link>
-            </div>
+        <div
+          className={`transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            heroMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+          }`}
+        >
+          <h1 className="text-5xl sm:text-7xl lg:text-[88px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.01]">
+            Every class, moving
+            <br />
+            <span className="text-[var(--wl-muted)]">with quiet </span>
+            <span className="font-editorial-italic text-[var(--wl-accent)]">clarity.</span>
+          </h1>
+
+          <div className="mt-10 sm:mt-12 flex justify-center">
+            <Link to="/activate">
+              <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 text-[15px]">
+                <RollText icon={ArrowRight}>Get started</RollText>
+              </button>
+            </Link>
           </div>
-
-          <div className="hidden lg:block lg:col-span-5 h-[420px]" />
         </div>
       </div>
     </section>
