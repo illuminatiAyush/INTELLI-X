@@ -632,50 +632,106 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
   );
 };
 
-// ── HERO: CENTERED INLINE 3D KIP MASCOT + MONUMENTAL EDTECH HEADLINE ──
-const Hero = ({ isDark, moodOverride, soundEnabled, onTapMascot }) => {
+// ── TYPING MASCOT SPEECH BUBBLE (Framer Interactive Mascot Style) ──
+function TypedSpeechBubble({ text, className = '' }) {
+  const [shown, setShown] = useState(text);
+
+  useEffect(() => {
+    let i = 0;
+    const id = setInterval(() => {
+      i += 2;
+      setShown(text.slice(0, i));
+      if (i >= text.length) clearInterval(id);
+    }, 18);
+    return () => clearInterval(id);
+  }, [text]);
+
+  return (
+    <div
+      className={`inline-block rounded-2xl rounded-bl-sm border border-[var(--wl-line)] bg-[var(--wl-bg)]/95 backdrop-blur-md px-4 py-2.5 text-xs sm:text-[13px] text-[var(--wl-fg)] shadow-[0_10px_28px_-10px_rgba(20,83,45,0.2)] max-w-[270px] text-left ${className}`}
+    >
+      <span>{shown}</span>
+      {shown.length < text.length && (
+        <span className="inline-block w-1.5 h-3.5 bg-[var(--wl-accent)] ml-1 align-middle animate-pulse" />
+      )}
+    </div>
+  );
+}
+
+// ── HERO: FRAMER INTERACTIVE MASCOT SPLIT SHOWCASE (FITS 1366x750 CLEANLY) ──
+const HERO_LINES = [
+  "Hey! Move your cursor — I follow right along.",
+  'Tap me anytime to hear a chime or ask a question!',
+  'Ready to explore attendance & classroom tools?'
+];
+
+const Hero = ({ isDark, moodOverride, soundEnabled, setSoundEnabled, onTapMascot }) => {
+  const [lineIdx, setLineIdx] = useState(0);
+
+  const handleHeroTap = () => {
+    setLineIdx((i) => (i + 1) % HERO_LINES.length);
+    if (onTapMascot) onTapMascot();
+  };
+
   return (
     <section
       id="hero"
-      className="relative min-h-[84vh] flex flex-col items-center justify-center text-center pt-10 pb-20 sm:pt-14 sm:pb-28 overflow-hidden"
+      className="relative py-8 sm:py-12 px-4 sm:px-8 overflow-hidden"
     >
       <div className="pointer-events-none absolute inset-0">
-        <AsciiField opacity={0.45} />
+        <AsciiField opacity={0.35} />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-4xl px-6 sm:px-10 w-full flex flex-col items-center">
-        {/* Inline Synchronous 3D Kip Centerpiece (always rendered & visible at all viewports) */}
-        <div className="w-[220px] h-[220px] sm:w-[260px] sm:h-[260px] mb-2 relative">
-          <Kip3DBuddy
-            isDark={isDark}
-            mood={moodOverride || 'wave'}
-            scale={1.04}
-            soundEnabled={soundEnabled}
-            onTap={onTapMascot}
-            className="w-full h-full"
-          />
-        </div>
+      <div className="relative z-10 mx-auto max-w-6xl rounded-[40px] sm:rounded-[52px] border border-[var(--wl-line)] bg-[var(--wl-surface)]/85 backdrop-blur-xl px-7 py-10 sm:px-14 sm:py-14">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-10">
+          {/* Left Editorial Headline & Single Primary Action */}
+          <div className="lg:col-span-6 text-center lg:text-left space-y-8">
+            <h1 className="text-5xl sm:text-6xl lg:text-[74px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.03]">
+              Academic clarity
+              <br />
+              <span className="text-[var(--wl-muted)]">for every </span>
+              <span className="font-editorial-italic text-[var(--wl-accent)]">classroom.</span>
+            </h1>
 
-        <h1 className="text-5xl sm:text-7xl lg:text-[84px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.02]">
-          Academic clarity
-          <br />
-          <span className="text-[var(--wl-muted)]">for every </span>
-          <span className="font-editorial-italic text-[var(--wl-accent)]">classroom.</span>
-        </h1>
+            <div className="flex items-center justify-center lg:justify-start gap-5">
+              <Link to="/activate">
+                <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 rounded-full text-[15px]">
+                  <RollText icon={ArrowRight}>Get started</RollText>
+                </button>
+              </Link>
+              <Link to="/login" className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] px-2 py-2 transition-colors">
+                Sign in
+              </Link>
+            </div>
+          </div>
 
-        <p className="mt-6 text-sm sm:text-base md:text-lg text-[var(--wl-muted)] max-w-xl mx-auto leading-relaxed">
-          Built for coaching institutes, teachers, and students — live roll call, study notes, and parent updates in one home.
-        </p>
-
-        <div className="mt-9 flex items-center justify-center gap-4">
-          <Link to="/activate">
-            <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 rounded-full text-[15px]">
-              <RollText icon={ArrowRight}>Get started</RollText>
+          {/* Right Framer-Style Glossy 3D Mascot Stage */}
+          <div className="lg:col-span-6 relative flex flex-col items-center justify-center rounded-[32px] bg-[var(--wl-bg)] border border-[var(--wl-line)] py-6 px-4 min-h-[340px] sm:min-h-[390px] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]">
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((s) => !s)}
+              aria-label="Toggle mascot sound"
+              className="absolute top-4 right-4 z-10 grid size-8 place-items-center rounded-full border border-[var(--wl-line)] bg-[var(--wl-surface)] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] cursor-pointer"
+              title={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> : <VolumeX className="w-3.5 h-3.5" />}
             </button>
-          </Link>
-          <Link to="/login" className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] px-3 py-2 transition-colors">
-            Sign in
-          </Link>
+
+            <div className="mb-1">
+              <TypedSpeechBubble text={HERO_LINES[lineIdx]} />
+            </div>
+
+            <div className="w-[240px] h-[240px] sm:w-[290px] sm:h-[290px]">
+              <Kip3DBuddy
+                isDark={isDark}
+                mood={moodOverride || 'wave'}
+                scale={1.08}
+                soundEnabled={soundEnabled}
+                onTap={handleHeroTap}
+                className="w-full h-full"
+              />
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -712,7 +768,7 @@ const MorningSection = ({ onBuddyReact }) => {
         className="mx-auto max-w-6xl rounded-[38px] sm:rounded-[48px] bg-[var(--wl-surface)] border border-[var(--wl-line)] px-6 py-14 sm:px-14 sm:py-20"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          <div className="lg:col-span-5 space-y-6 pb-8 lg:pb-24">
+          <div className="lg:col-span-5 space-y-6 pb-4 lg:pb-16">
             <div className="inline-flex items-center gap-2 rounded-full bg-[var(--wl-accent-soft)] px-3.5 py-1 text-xs font-semibold text-[var(--wl-accent)]">
               <ClipboardCheck className="w-3.5 h-3.5" />
               <span>Classroom Attendance</span>
@@ -721,13 +777,6 @@ const MorningSection = ({ onBuddyReact }) => {
               Mark lecture roll call in
               <span className="font-editorial-italic text-[var(--wl-accent)]"> seconds.</span>
             </h2>
-            <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed">
-              Teachers mark Present, Late, or Absent per scheduled lecture. Every attendance edit records who changed it and why.
-            </p>
-            <ul className="space-y-2.5 text-xs sm:text-sm text-[var(--wl-fg)]">
-              <li className="flex items-center gap-2.5"><Check className="w-4 h-4 text-[var(--wl-accent)]" /> Automatic sub-75% student alerts</li>
-              <li className="flex items-center gap-2.5"><Check className="w-4 h-4 text-[var(--wl-accent)]" /> Individual student PDF attendance dossiers</li>
-            </ul>
           </div>
 
           <div className="lg:col-span-6 lg:col-start-7 rounded-[28px] bg-[var(--wl-bg)] border border-[var(--wl-line)] p-6 sm:p-8 shadow-[0_20px_50px_-24px_rgba(20,83,45,0.14)]">
@@ -781,14 +830,11 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
   return (
     <section id="academia" className="py-16 sm:py-28 px-4 sm:px-8">
       <div className="mx-auto max-w-6xl space-y-12 sm:space-y-16">
-        <Motion.div {...sectionReveal} className="max-w-2xl space-y-4">
+        <Motion.div {...sectionReveal} className="max-w-2xl">
           <h2 className="text-3xl sm:text-5xl lg:text-[56px] font-normal text-[var(--wl-fg)] leading-[1.06]">
             Designed around real coaching
             <span className="font-editorial-italic text-[var(--wl-accent)]"> classrooms.</span>
           </h2>
-          <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed">
-            Every workflow connects batches, faculty mentorship, parent communication, and lecture study materials.
-          </p>
         </Motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
@@ -921,7 +967,7 @@ const BUDDY_SCENES = [
   }
 ];
 
-const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, setSoundEnabled, onTapMascot }) => {
+const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, onTapMascot }) => {
   const [selected, setSelected] = useState(BUDDY_SCENES[0]);
 
   const pick = (scene) => {
@@ -936,8 +982,13 @@ const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, s
         className="mx-auto max-w-6xl rounded-[40px] sm:rounded-[52px] bg-[#0e2e1a] dark:bg-[#0d1f14] text-[#f4faf5] px-6 py-14 sm:px-14 sm:py-20 border border-[#1d4c2f]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Inline Live 3D Kip inside Dark-Green Showcase Island */}
+          {/* Framer Mascot Speech Bubble + 3D Kip Showcase (no cluttered pill strips below) */}
           <div className="lg:col-span-5 flex flex-col items-center">
+            <div className="mb-2">
+              <div className="rounded-2xl rounded-bl-sm bg-white/12 border border-white/15 backdrop-blur-md px-4 py-3 text-xs sm:text-sm text-[#e8f8ed] max-w-[290px] leading-relaxed">
+                {selected.answer}
+              </div>
+            </div>
             <div className="w-[240px] h-[250px] sm:w-[290px] sm:h-[300px]">
               <Kip3DBuddy
                 isDark={isDark}
@@ -947,31 +998,6 @@ const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, s
                 onTap={onTapMascot}
                 className="w-full h-full"
               />
-            </div>
-            <div className="mt-4 flex flex-wrap justify-center items-center gap-2">
-              {BUDDY_SCENES.map((scene) => (
-                <button
-                  key={scene.id}
-                  type="button"
-                  onClick={() => pick(scene)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
-                    selected.id === scene.id
-                      ? 'bg-[#86efac] text-[#052e16] font-semibold shadow-sm'
-                      : 'bg-white/10 text-white/80 hover:bg-white/20'
-                  }`}
-                >
-                  {scene.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setSoundEnabled((s) => !s)}
-                aria-label="Toggle mascot chime"
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs text-white/85 cursor-pointer"
-              >
-                {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#86efac]" /> : <VolumeX className="w-3.5 h-3.5" />}
-                <span>{soundEnabled ? 'Sound on' : 'Muted'}</span>
-              </button>
             </div>
           </div>
 
@@ -1001,12 +1027,6 @@ const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, s
                 );
               })}
             </div>
-
-            <div className="rounded-2xl bg-black/25 border border-white/10 p-5">
-              <p className="text-sm text-[#e2f5e7] leading-relaxed">
-                {selected.answer}
-              </p>
-            </div>
           </div>
         </div>
       </Motion.div>
@@ -1023,14 +1043,11 @@ const PlansSection = () => {
         className="mx-auto max-w-6xl rounded-[38px] sm:rounded-[48px] border border-[var(--wl-line)] bg-[var(--wl-surface)] px-6 py-14 sm:px-14 sm:py-20"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5">
             <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
               Start with one coaching
               <span className="font-editorial-italic text-[var(--wl-accent)]"> batch.</span>
             </h2>
-            <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed">
-              Begin free with a single batch, then expand smoothly across your whole academy.
-            </p>
           </div>
 
           <div className="lg:col-span-6 lg:col-start-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -1252,6 +1269,7 @@ export default function LandingPage() {
           isDark={isDark}
           moodOverride={moodOverride}
           soundEnabled={soundEnabled}
+          setSoundEnabled={setSoundEnabled}
           onTapMascot={() => setChatOpen((o) => !o)}
         />
 
@@ -1262,7 +1280,6 @@ export default function LandingPage() {
           moodOverride={moodOverride}
           onSelectMood={triggerMood}
           soundEnabled={soundEnabled}
-          setSoundEnabled={setSoundEnabled}
           onTapMascot={() => setChatOpen((o) => !o)}
         />
         <PlansSection />
