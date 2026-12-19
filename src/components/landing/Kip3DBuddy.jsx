@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-/** Subtle procedural Web Audio mascot chime (zero external audio files). */
 function playMascotChime(kind = 'tap') {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -35,9 +34,8 @@ function playMascotChime(kind = 'tap') {
 
 /**
  * Interactive Three.js 3D Academic Mascot ("Kip").
- * Inspired by Framer Interactive Mascot: glossy ceramic & dark-forest-green geometry,
- * cursor-steady spring tracking, 5 animated expressions ('wave', 'happy', 'wink', 'study', 'spin'),
- * high waving arms, crisp eye blinks, floating tablet, and zero-flicker resize guards.
+ * Synchronous WebGL setup with immediate first-frame render, zero IntersectionObserver
+ * pause traps, fast standard PBR materials, high-waving arms, blinking, and cursor follow.
  */
 export default function Kip3DBuddy({
   isDark = false,
@@ -80,13 +78,12 @@ export default function Kip3DBuddy({
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
-        antialias: true,
-        powerPreference: 'high-performance'
+        antialias: true
       });
     } catch {
       container.classList.add('flex', 'items-center', 'justify-center');
       const badge = document.createElement('div');
-      badge.className = 'w-20 h-20 rounded-full bg-[var(--wl-accent)] text-white flex items-center justify-center shadow-lg font-mono text-xs font-bold';
+      badge.className = 'w-24 h-24 rounded-full bg-[var(--wl-accent)] text-white flex items-center justify-center shadow-lg font-mono text-sm font-bold';
       badge.textContent = 'KIP';
       container.appendChild(badge);
       return () => {
@@ -97,8 +94,6 @@ export default function Kip3DBuddy({
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
@@ -108,72 +103,66 @@ export default function Kip3DBuddy({
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
     camera.position.set(0, 0.18, 5.8);
 
-    // Studio Lighting
-    const hemiLight = new THREE.HemisphereLight(0xf6fff8, 0x112a1c, 1.5);
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x14532d, 1.55);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.25);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
     keyLight.position.set(3.0, 4.6, 4.5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x4ade80, 1.55);
+    const rimLight = new THREE.DirectionalLight(0x4ade80, 1.45);
     rimLight.position.set(-4.0, 2.4, -3.2);
     scene.add(rimLight);
 
-    const fillLight = new THREE.PointLight(0x86efac, 1.0, 14);
+    const fillLight = new THREE.PointLight(0x86efac, 0.9, 14);
     fillLight.position.set(0, -1.5, 3.0);
     scene.add(fillLight);
 
-    // PBR Materials
-    const shellMat = new THREE.MeshPhysicalMaterial({
+    // Fast, reliable PBR materials (compile instantaneously on all GPUs)
+    const shellMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0xf8fbf8),
-      roughness: 0.16,
-      metalness: 0.05,
-      clearcoat: 0.94,
-      clearcoatRoughness: 0.1
+      roughness: 0.2,
+      metalness: 0.08
     });
 
-    const greenMat = new THREE.MeshPhysicalMaterial({
+    const greenMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0x14532d),
-      roughness: 0.22,
-      metalness: 0.16,
-      clearcoat: 0.88,
-      clearcoatRoughness: 0.14
+      roughness: 0.25,
+      metalness: 0.18
     });
 
     const trimMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0x22c55e),
-      roughness: 0.25,
-      metalness: 0.62
+      roughness: 0.28,
+      metalness: 0.55
     });
 
-    const visorMat = new THREE.MeshPhysicalMaterial({
+    const visorMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0x06160c),
-      roughness: 0.06,
-      metalness: 0.16,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.03
+      roughness: 0.08,
+      metalness: 0.22
     });
 
     const eyeGlowMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0xa7f3d0),
       emissive: new THREE.Color(0x4ade80),
-      emissiveIntensity: 2.35,
-      roughness: 0.1
+      emissiveIntensity: 2.2,
+      roughness: 0.12
     });
 
     const cheekMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0x4ade80),
       emissive: new THREE.Color(0x22c55e),
-      emissiveIntensity: 0.72,
+      emissiveIntensity: 0.7,
       transparent: true,
-      opacity: 0.72
+      opacity: 0.75
     });
 
     const sparkMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0x166534),
       emissive: new THREE.Color(0x4ade80),
-      emissiveIntensity: 1.35,
+      emissiveIntensity: 1.3,
       roughness: 0.2
     });
 
@@ -184,15 +173,15 @@ export default function Kip3DBuddy({
         greenMat.color.setHex(0x15803d);
         eyeGlowMat.color.setHex(0xbef264);
         eyeGlowMat.emissive.setHex(0x86efac);
-        eyeGlowMat.emissiveIntensity = 2.65;
-        rimLight.intensity = 1.95;
+        eyeGlowMat.emissiveIntensity = 2.5;
+        rimLight.intensity = 1.9;
       } else {
-        shellMat.color.setHex(0xfafcfa);
+        shellMat.color.setHex(0xf9fcf9);
         greenMat.color.setHex(0x14532d);
         eyeGlowMat.color.setHex(0xa7f3d0);
         eyeGlowMat.emissive.setHex(0x4ade80);
-        eyeGlowMat.emissiveIntensity = 2.25;
-        rimLight.intensity = 1.5;
+        eyeGlowMat.emissiveIntensity = 2.1;
+        rimLight.intensity = 1.45;
       }
     };
     syncThemePalette();
@@ -205,16 +194,16 @@ export default function Kip3DBuddy({
     rootGroup.add(botGroup);
 
     // Torso
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.44, 0.36, 16, 32), greenMat);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.44, 0.36, 12, 24), greenMat);
     torso.position.set(0, -0.58, 0);
     botGroup.add(torso);
 
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.052, 16, 48), trimMat);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.052, 12, 36), trimMat);
     collar.rotation.x = Math.PI / 2;
     collar.position.set(0, -0.22, 0);
     botGroup.add(collar);
 
-    const chestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 24), eyeGlowMat);
+    const chestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 20), eyeGlowMat);
     chestCore.rotation.x = Math.PI / 2;
     chestCore.position.set(0, -0.52, 0.43);
     botGroup.add(chestCore);
@@ -224,19 +213,19 @@ export default function Kip3DBuddy({
     headGroup.position.set(0, 0.34, 0);
     botGroup.add(headGroup);
 
-    const headShellGeo = new THREE.SphereGeometry(0.75, 48, 36);
+    const headShellGeo = new THREE.SphereGeometry(0.75, 36, 28);
     headShellGeo.scale(1.12, 0.92, 0.95);
     headGroup.add(new THREE.Mesh(headShellGeo, shellMat));
 
-    const hoodGeo = new THREE.SphereGeometry(0.775, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.48);
+    const hoodGeo = new THREE.SphereGeometry(0.775, 36, 24, 0, Math.PI * 2, 0, Math.PI * 0.48);
     hoodGeo.scale(1.12, 0.92, 0.96);
     const hood = new THREE.Mesh(hoodGeo, greenMat);
     hood.rotation.x = -0.14;
     headGroup.add(hood);
 
     // Ears
-    const earGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.15, 28);
-    const earRingGeo = new THREE.TorusGeometry(0.19, 0.028, 12, 32);
+    const earGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.15, 24);
+    const earRingGeo = new THREE.TorusGeometry(0.19, 0.028, 10, 28);
     const leftEar = new THREE.Mesh(earGeo, greenMat);
     leftEar.rotation.z = Math.PI / 2;
     leftEar.position.set(-0.86, 0.02, 0);
@@ -256,18 +245,18 @@ export default function Kip3DBuddy({
     headGroup.add(rightEarRing);
 
     // Glossy Visor
-    const visorGeo = new THREE.SphereGeometry(0.67, 40, 28);
+    const visorGeo = new THREE.SphereGeometry(0.67, 32, 24);
     visorGeo.scale(1.06, 0.72, 0.7);
     const visor = new THREE.Mesh(visorGeo, visorMat);
     visor.position.set(0, -0.02, 0.34);
     headGroup.add(visor);
 
-    // Expressive Eye Group
+    // Eyes
     const eyeGroup = new THREE.Group();
     eyeGroup.position.set(0, 0.03, 0.81);
     headGroup.add(eyeGroup);
 
-    const eyeGeo = new THREE.CapsuleGeometry(0.072, 0.14, 12, 20);
+    const eyeGeo = new THREE.CapsuleGeometry(0.072, 0.14, 10, 16);
     const leftEye = new THREE.Mesh(eyeGeo, eyeGlowMat);
     leftEye.position.set(-0.22, 0, 0);
     eyeGroup.add(leftEye);
@@ -276,13 +265,12 @@ export default function Kip3DBuddy({
     rightEye.position.set(0.22, 0, 0);
     eyeGroup.add(rightEye);
 
-    // Happy Crescent Arc Eyes (for 'happy' expression)
     const happyArcCurve = new THREE.QuadraticBezierCurve3(
       new THREE.Vector3(-0.095, -0.02, 0),
       new THREE.Vector3(0, 0.08, 0.02),
       new THREE.Vector3(0.095, -0.02, 0)
     );
-    const happyArcGeo = new THREE.TubeGeometry(happyArcCurve, 14, 0.028, 8, false);
+    const happyArcGeo = new THREE.TubeGeometry(happyArcCurve, 12, 0.028, 8, false);
     const leftHappyArc = new THREE.Mesh(happyArcGeo, eyeGlowMat);
     leftHappyArc.position.set(-0.22, 0.02, 0.01);
     leftHappyArc.visible = false;
@@ -293,15 +281,14 @@ export default function Kip3DBuddy({
     rightHappyArc.visible = false;
     eyeGroup.add(rightHappyArc);
 
-    // Smile
     const smileCurve = new THREE.QuadraticBezierCurve3(
       new THREE.Vector3(-0.14, -0.14, 0.79),
       new THREE.Vector3(0, -0.22, 0.82),
       new THREE.Vector3(0.14, -0.14, 0.79)
     );
-    headGroup.add(new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 16, 0.021, 8, false), eyeGlowMat));
+    headGroup.add(new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 14, 0.021, 8, false), eyeGlowMat));
 
-    const cheekGeo = new THREE.SphereGeometry(0.045, 16, 16);
+    const cheekGeo = new THREE.SphereGeometry(0.045, 12, 12);
     const leftCheek = new THREE.Mesh(cheekGeo, cheekMat);
     leftCheek.scale.set(1.4, 0.8, 0.5);
     leftCheek.position.set(-0.38, -0.09, 0.73);
@@ -312,18 +299,18 @@ export default function Kip3DBuddy({
     headGroup.add(rightCheek);
 
     // Antenna
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.34, 16), greenMat);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.34, 14), greenMat);
     stem.position.set(0, 0.84, -0.04);
     headGroup.add(stem);
 
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 24, 24), eyeGlowMat);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 18, 18), eyeGlowMat);
     bulb.position.set(0, 1.04, -0.04);
     headGroup.add(bulb);
 
-    // Articulated High-Waving Arms
-    const armSegmentGeo = new THREE.CapsuleGeometry(0.105, 0.28, 14, 24);
-    const palmGeo = new THREE.SphereGeometry(0.135, 20, 20);
-    const cuffGeo = new THREE.TorusGeometry(0.11, 0.025, 10, 24);
+    // High-Waving Articulated Arms
+    const armSegmentGeo = new THREE.CapsuleGeometry(0.105, 0.28, 10, 18);
+    const palmGeo = new THREE.SphereGeometry(0.135, 16, 16);
+    const cuffGeo = new THREE.TorusGeometry(0.11, 0.025, 8, 20);
 
     const leftShoulder = new THREE.Group();
     leftShoulder.position.set(-0.66, -0.16, 0.08);
@@ -349,7 +336,7 @@ export default function Kip3DBuddy({
     rightShoulder.add(rightArmMesh, rightPalm, rightCuff);
     botGroup.add(rightShoulder);
 
-    // Floating Study Tablet
+    // Study Tablet
     const slateGroup = new THREE.Group();
     slateGroup.position.set(1.06, -0.22, 0.42);
     const slateBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.045), greenMat);
@@ -359,8 +346,8 @@ export default function Kip3DBuddy({
     slateGroup.scale.setScalar(0.001);
     botGroup.add(slateGroup);
 
-    // Halo & Orbiting Sparks
-    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.015, 12, 80), trimMat);
+    // Orbiting Halo & Sparks
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.015, 10, 64), trimMat);
     haloRing.rotation.x = 1.24;
     haloRing.rotation.y = 0.18;
     rootGroup.add(haloRing);
@@ -368,7 +355,7 @@ export default function Kip3DBuddy({
     const sparkGroup = new THREE.Group();
     rootGroup.add(sparkGroup);
     const sparkMeshes = [];
-    const sparkGeo = new THREE.SphereGeometry(0.058, 16, 16);
+    const sparkGeo = new THREE.SphereGeometry(0.058, 12, 12);
     for (let i = 0; i < 3; i++) {
       const m = new THREE.Mesh(sparkGeo, sparkMat);
       sparkGroup.add(m);
@@ -400,7 +387,6 @@ export default function Kip3DBuddy({
     const pointerCurrent = { x: 0, y: 0 };
     let pointerDownPos = null;
     let boostTimer = 0;
-    let isVisible = true;
     let animId = 0;
     let nextBlinkAt = 1.4;
     let doubleBlinkQueued = false;
@@ -414,8 +400,8 @@ export default function Kip3DBuddy({
 
     const handleWindowPointerMove = (e) => {
       if (!interactive) return;
-      const nx = (e.clientX / window.innerWidth) * 2 - 1;
-      const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+      const nx = (e.clientX / (window.innerWidth || 1)) * 2 - 1;
+      const ny = -(e.clientY / (window.innerHeight || 1)) * 2 + 1;
       pointerTarget.x = Math.max(-1, Math.min(1, nx));
       pointerTarget.y = Math.max(-1, Math.min(1, ny));
     };
@@ -433,30 +419,23 @@ export default function Kip3DBuddy({
       if (onTapRef.current) onTapRef.current();
     };
 
-    const handleResize = () => {
+    const updateRendererSize = () => {
       if (!container) return;
-      const w = Math.round(container.clientWidth || 1);
-      const h = Math.round(container.clientHeight || 1);
+      const rect = container.getBoundingClientRect();
+      const w = Math.round(rect.width || container.clientWidth || 240);
+      const h = Math.round(rect.height || container.clientHeight || 240);
+      if (w < 4 || h < 4) return;
       if (Math.abs(w - lastWidth) < 2 && Math.abs(h - lastHeight) < 2) return;
       lastWidth = w;
       lastHeight = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
-      renderer.render(scene, camera);
     };
 
-    const resizeObs = new ResizeObserver(handleResize);
+    const resizeObs = new ResizeObserver(updateRendererSize);
     resizeObs.observe(container);
-    handleResize();
-
-    const intObs = new IntersectionObserver(
-      ([entry]) => {
-        isVisible = entry.isIntersecting;
-      },
-      { threshold: 0.01 }
-    );
-    intObs.observe(container);
+    updateRendererSize();
 
     const domEl = renderer.domElement;
     window.addEventListener('pointermove', handleWindowPointerMove, { passive: true });
@@ -466,7 +445,8 @@ export default function Kip3DBuddy({
     const clock = new THREE.Clock();
     const animate = () => {
       animId = requestAnimationFrame(animate);
-      if (!isVisible) return;
+      if (document.hidden) return;
+      if (lastWidth < 4 || lastHeight < 4) updateRendererSize();
 
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
@@ -488,7 +468,6 @@ export default function Kip3DBuddy({
 
       const spinYaw = currentMood === 'spin' ? t * 1.85 : 0;
       botGroup.rotation.y = pointerCurrent.x * 0.15 + spinYaw;
-      botGroup.rotation.z = 0;
 
       headGroup.rotation.y = pointerCurrent.x * 0.28;
       headGroup.rotation.x = -pointerCurrent.y * 0.16;
@@ -497,14 +476,12 @@ export default function Kip3DBuddy({
       eyeGroup.position.x = pointerCurrent.x * 0.055;
       eyeGroup.position.y = 0.03 + pointerCurrent.y * 0.035;
 
-      // Facial Expressions inside Visor
       const isHappyArc = currentMood === 'happy';
       leftEye.visible = !isHappyArc;
       rightEye.visible = !isHappyArc;
       leftHappyArc.visible = isHappyArc;
       rightHappyArc.visible = isHappyArc;
 
-      // Blinking
       let eyeScaleY = 1;
       if (t >= nextBlinkAt) {
         const progress = (t - nextBlinkAt) / 0.18;
@@ -524,7 +501,6 @@ export default function Kip3DBuddy({
       leftEye.scale.set(openScale, eyeScaleY * openScale, 1);
       rightEye.scale.set(openScale, rightEyeScaleY * openScale, 1);
 
-      // High Waving Arms
       const isRightWaveHigh =
         currentMood === 'wave' || currentMood === 'happy' || currentMood === 'wink' || currentMood === 'idle' || boostFactor > 0.05;
       if (isRightWaveHigh) {
@@ -546,7 +522,6 @@ export default function Kip3DBuddy({
         leftShoulder.rotation.x = -0.1;
       }
 
-      // Study tablet
       const targetSlate = currentMood === 'study' ? 1 : 0.001;
       const curSlate = slateGroup.scale.x + (targetSlate - slateGroup.scale.x) * Math.min(1, dt * 7);
       slateGroup.scale.setScalar(curSlate);
@@ -567,12 +542,13 @@ export default function Kip3DBuddy({
       renderer.render(scene, camera);
     };
 
+    // Draw initial frame immediately on mount
+    renderer.render(scene, camera);
     animate();
 
     return () => {
       cancelAnimationFrame(animId);
       resizeObs.disconnect();
-      intObs.disconnect();
       window.removeEventListener('pointermove', handleWindowPointerMove);
       domEl.removeEventListener('pointerdown', handlePointerDown);
       domEl.removeEventListener('click', handleClick);

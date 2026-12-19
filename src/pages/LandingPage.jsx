@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion as Motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -17,15 +17,14 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
+import Kip3DBuddy from '../components/landing/Kip3DBuddy';
 import './LandingPage.css';
 
-const Kip3DBuddy = lazy(() => import('../components/landing/Kip3DBuddy'));
-
 const sectionReveal = {
-  initial: { opacity: 0, y: 36 },
+  initial: { opacity: 1, y: 18 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.18 },
-  transition: { duration: 0.72, ease: [0.16, 1, 0.3, 1] }
+  viewport: { once: true, amount: 'some', margin: '120px' },
+  transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }
 };
 
 // ── ROLLING TEXT HOVER ANIMATION ──
@@ -307,14 +306,14 @@ function DotWordmark({ text = 'IntelliX' }) {
   return <canvas ref={canvasRef} aria-hidden="true" className="block w-full cursor-crosshair" />;
 }
 
-// ── GLIDING 3D MASCOT SECTION ANCHORS (GPU translate3d + scale ONLY) ──
+// ── FLOATING SCROLL-FOLLOWING 3D MASCOT (shown between Hero and Mascot Studio) ──
 const KIP_ANCHORS = {
-  hero: { id: 'hero', label: 'Welcome', mood: 'wave', xCss: 'calc(50vw - 132px)', yCss: '10vh', scale: 0.9, side: 'center' },
-  morning: { id: 'morning', label: 'Roll call', mood: 'happy', xCss: '6vw', yCss: '54vh', scale: 0.74, side: 'left' },
-  academia: { id: 'academia', label: 'Classrooms', mood: 'study', xCss: 'calc(94vw - 264px)', yCss: '18vh', scale: 0.74, side: 'right' },
-  'buddy-stage': { id: 'buddy-stage', label: 'Mascot Studio', mood: 'wave', xCss: '12vw', yCss: '27vh', scale: 1.08, side: 'left' },
-  plans: { id: 'plans', label: 'Access', mood: 'wink', xCss: 'calc(93vw - 264px)', yCss: '56vh', scale: 0.74, side: 'right' },
-  faq: { id: 'faq', label: 'Questions', mood: 'wave', xCss: '7vw', yCss: '52vh', scale: 0.74, side: 'left' }
+  hero: { id: 'hero', label: 'Welcome', mood: 'wave', side: 'right' },
+  morning: { id: 'morning', label: 'Roll call', mood: 'happy', side: 'left' },
+  academia: { id: 'academia', label: 'Classrooms', mood: 'study', side: 'right' },
+  'buddy-stage': { id: 'buddy-stage', label: 'Mascot Studio', mood: 'wave', side: 'left' },
+  plans: { id: 'plans', label: 'Access', mood: 'wink', side: 'right' },
+  faq: { id: 'faq', label: 'Questions', mood: 'wave', side: 'left' }
 };
 
 function solveBuddyRequest(rawText, { scrollToSection, toggleTheme, navigate, setMoodOverride }) {
@@ -406,22 +405,25 @@ function Gliding3DKip({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  if (!visible) return null;
-
-  const anchor = KIP_ANCHORS[activeStopId] || KIP_ANCHORS.hero;
+  const anchor = KIP_ANCHORS[activeStopId] || KIP_ANCHORS.morning;
   const activeMood = moodOverride || anchor.mood;
+  const showFloatingBot = visible && activeStopId !== 'hero' && activeStopId !== 'buddy-stage';
 
-  const transformStyle = isDesktop
+  // Safe viewport-bounded edge anchoring: glides smoothly left/right on wide screens without ever clipping
+  const isLeftEdge = isDesktop && anchor.side === 'left' && !chatOpen;
+  const transformStyle = isLeftEdge
     ? {
-        transform: `translate3d(${anchor.xCss}, ${anchor.yCss}, 0) scale(${anchor.scale})`,
-        transition: 'transform 1050ms cubic-bezier(0.22, 1, 0.36, 1)'
+        transform: 'translate3d(24px, calc(100vh - 208px), 0)',
+        transition: 'transform 850ms cubic-bezier(0.22, 1, 0.36, 1)'
       }
     : {
-        transform: 'translate3d(calc(100vw - 144px), calc(100vh - 152px), 0) scale(0.5)',
-        transition: 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1)'
+        transform: isDesktop
+          ? 'translate3d(calc(100vw - 208px), calc(100vh - 208px), 0)'
+          : 'translate3d(calc(100vw - 140px), calc(100vh - 148px), 0)',
+        transition: 'transform 850ms cubic-bezier(0.22, 1, 0.36, 1)'
       };
 
-  const flipDrawerLeft = !isDesktop || anchor.side === 'right';
+  const flipDrawerLeft = !isLeftEdge;
 
   const handleSend = (text) => {
     const clean = text.trim();
@@ -435,13 +437,15 @@ function Gliding3DKip({
     setInput('');
   };
 
+  if (!showFloatingBot && !chatOpen) return null;
+
   return (
     <div
       style={transformStyle}
-      className="fixed top-0 left-0 z-40 w-[264px] h-[284px] origin-center pointer-events-none will-change-transform"
+      className="fixed top-0 left-0 z-40 w-[124px] h-[134px] lg:w-[184px] lg:h-[196px] pointer-events-none will-change-transform"
     >
       <div className="relative w-full h-full pointer-events-auto group">
-        <Suspense fallback={null}>
+        {showFloatingBot && (
           <Kip3DBuddy
             isDark={isDark}
             mood={activeMood}
@@ -450,16 +454,15 @@ function Gliding3DKip({
             onTap={() => setChatOpen((o) => !o)}
             className="w-full h-full"
           />
-        </Suspense>
+        )}
 
         {chatOpen && (
           <div
             role="dialog"
             aria-label="Kip Academic Helper"
-            style={!isDesktop ? { transform: 'scale(1.9)', transformOrigin: 'bottom right' } : undefined}
-            className={`absolute bottom-6 ${
-              flipDrawerLeft ? 'right-[92%] mr-2' : 'left-[92%] ml-2'
-            } w-[310px] rounded-3xl border border-[var(--wl-line)] bg-[var(--wl-bg)]/96 backdrop-blur-2xl p-4 shadow-2xl z-50`}
+            className={`absolute bottom-4 ${
+              flipDrawerLeft ? 'right-[96%] mr-2' : 'left-[96%] ml-2'
+            } w-[290px] sm:w-[320px] rounded-3xl border border-[var(--wl-line)] bg-[var(--wl-bg)]/96 backdrop-blur-2xl p-4 shadow-2xl z-50`}
           >
             <div className="flex items-center justify-between pb-2.5 border-b border-[var(--wl-line)]">
               <div className="flex items-center gap-2">
@@ -629,46 +632,50 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
   );
 };
 
-// ── HERO: CENTERED 3D KIP MASCOT + MONUMENTAL EDTECH HEADLINE ──
-const Hero = ({ heroMounted }) => {
+// ── HERO: CENTERED INLINE 3D KIP MASCOT + MONUMENTAL EDTECH HEADLINE ──
+const Hero = ({ isDark, moodOverride, soundEnabled, onTapMascot }) => {
   return (
     <section
       id="hero"
-      className="relative min-h-[88vh] flex flex-col items-center justify-center text-center pt-16 pb-24 sm:pt-24 sm:pb-32 overflow-hidden"
+      className="relative min-h-[84vh] flex flex-col items-center justify-center text-center pt-10 pb-20 sm:pt-14 sm:pb-28 overflow-hidden"
     >
-      <div className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${heroMounted ? 'opacity-100' : 'opacity-0'}`}>
+      <div className="pointer-events-none absolute inset-0">
         <AsciiField opacity={0.45} />
       </div>
 
       <div className="relative z-10 mx-auto max-w-4xl px-6 sm:px-10 w-full flex flex-col items-center">
-        <div className="hidden lg:block h-[230px] w-full" aria-hidden="true" />
+        {/* Inline Synchronous 3D Kip Centerpiece (always rendered & visible at all viewports) */}
+        <div className="w-[220px] h-[220px] sm:w-[260px] sm:h-[260px] mb-2 relative">
+          <Kip3DBuddy
+            isDark={isDark}
+            mood={moodOverride || 'wave'}
+            scale={1.04}
+            soundEnabled={soundEnabled}
+            onTap={onTapMascot}
+            className="w-full h-full"
+          />
+        </div>
 
-        <div
-          className={`transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            heroMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-          }`}
-        >
-          <h1 className="text-5xl sm:text-7xl lg:text-[86px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.01]">
-            Academic clarity
-            <br />
-            <span className="text-[var(--wl-muted)]">for every </span>
-            <span className="font-editorial-italic text-[var(--wl-accent)]">classroom.</span>
-          </h1>
+        <h1 className="text-5xl sm:text-7xl lg:text-[84px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.02]">
+          Academic clarity
+          <br />
+          <span className="text-[var(--wl-muted)]">for every </span>
+          <span className="font-editorial-italic text-[var(--wl-accent)]">classroom.</span>
+        </h1>
 
-          <p className="mt-6 text-sm sm:text-base md:text-lg text-[var(--wl-muted)] max-w-xl mx-auto leading-relaxed">
-            Built for coaching institutes, teachers, and students — live roll call, study notes, and parent updates in one home.
-          </p>
+        <p className="mt-6 text-sm sm:text-base md:text-lg text-[var(--wl-muted)] max-w-xl mx-auto leading-relaxed">
+          Built for coaching institutes, teachers, and students — live roll call, study notes, and parent updates in one home.
+        </p>
 
-          <div className="mt-9 flex items-center justify-center gap-4">
-            <Link to="/activate">
-              <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 rounded-full text-[15px]">
-                <RollText icon={ArrowRight}>Get started</RollText>
-              </button>
-            </Link>
-            <Link to="/login" className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] px-3 py-2 transition-colors">
-              Sign in
-            </Link>
-          </div>
+        <div className="mt-9 flex items-center justify-center gap-4">
+          <Link to="/activate">
+            <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 rounded-full text-[15px]">
+              <RollText icon={ArrowRight}>Get started</RollText>
+            </button>
+          </Link>
+          <Link to="/login" className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] px-3 py-2 transition-colors">
+            Sign in
+          </Link>
         </div>
       </div>
     </section>
@@ -787,10 +794,10 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
           {/* Card 1: Parent Mentorship & Low-Attendance Care */}
           <Motion.div
-            initial={{ opacity: 0, y: 32 }}
+            initial={{ opacity: 1, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true, amount: 'some', margin: '120px' }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6 rounded-[34px] border border-[var(--wl-line)] bg-[var(--wl-surface)] overflow-hidden flex flex-col justify-between"
           >
             <div className="p-4 pb-0">
@@ -829,10 +836,10 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
 
           {/* Card 2: Unified Classroom Materials & Batch Notices */}
           <Motion.div
-            initial={{ opacity: 0, y: 40 }}
+            initial={{ opacity: 1, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.72, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true, amount: 'some', margin: '120px' }}
+            transition={{ duration: 0.65, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6 rounded-[34px] border border-[var(--wl-line)] bg-[var(--wl-surface)] overflow-hidden flex flex-col justify-between"
           >
             <div className="p-4 pb-0">
@@ -914,7 +921,7 @@ const BUDDY_SCENES = [
   }
 ];
 
-const BuddyStageSection = ({ onSelectMood, soundEnabled, setSoundEnabled }) => {
+const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, setSoundEnabled, onTapMascot }) => {
   const [selected, setSelected] = useState(BUDDY_SCENES[0]);
 
   const pick = (scene) => {
@@ -929,9 +936,19 @@ const BuddyStageSection = ({ onSelectMood, soundEnabled, setSoundEnabled }) => {
         className="mx-auto max-w-6xl rounded-[40px] sm:rounded-[52px] bg-[#0e2e1a] dark:bg-[#0d1f14] text-[#f4faf5] px-6 py-14 sm:px-14 sm:py-20 border border-[#1d4c2f]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left Open Pocket for Gliding 3D Kip + Expression Switchers */}
-          <div className="lg:col-span-5 flex flex-col justify-end min-h-[280px] lg:min-h-[390px]">
-            <div className="mt-auto pt-48 lg:pt-64 flex flex-wrap items-center gap-2">
+          {/* Inline Live 3D Kip inside Dark-Green Showcase Island */}
+          <div className="lg:col-span-5 flex flex-col items-center">
+            <div className="w-[240px] h-[250px] sm:w-[290px] sm:h-[300px]">
+              <Kip3DBuddy
+                isDark={isDark}
+                mood={moodOverride || selected.mood}
+                scale={1.08}
+                soundEnabled={soundEnabled}
+                onTap={onTapMascot}
+                className="w-full h-full"
+              />
+            </div>
+            <div className="mt-4 flex flex-wrap justify-center items-center gap-2">
               {BUDDY_SCENES.map((scene) => (
                 <button
                   key={scene.id}
@@ -1163,8 +1180,6 @@ const InteractiveFooter = ({ isDark, onOpenSection }) => {
 // ── MAIN LANDING PAGE ──
 export default function LandingPage() {
   const { isDark, toggleTheme } = useTheme();
-  const [heroMounted, setHeroMounted] = useState(false);
-  const [siteRevealed, setSiteRevealed] = useState(false);
   const [activeStopId, setActiveStopId] = useState('hero');
   const [moodOverride, setMoodOverride] = useState(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -1184,28 +1199,12 @@ export default function LandingPage() {
   };
 
   useEffect(() => {
-    const heroTimer = setTimeout(() => setHeroMounted(true), 60);
-    const revealTimer = setTimeout(() => setSiteRevealed(true), 800);
-
-    const onUserInteract = () => setSiteRevealed(true);
-    window.addEventListener('scroll', onUserInteract, { passive: true, once: true });
-    window.addEventListener('wheel', onUserInteract, { passive: true, once: true });
-    window.addEventListener('touchmove', onUserInteract, { passive: true, once: true });
-    window.addEventListener('keydown', onUserInteract, { passive: true, once: true });
-
     return () => {
-      clearTimeout(heroTimer);
-      clearTimeout(revealTimer);
       if (moodTimerRef.current) clearTimeout(moodTimerRef.current);
-      window.removeEventListener('scroll', onUserInteract);
-      window.removeEventListener('wheel', onUserInteract);
-      window.removeEventListener('touchmove', onUserInteract);
-      window.removeEventListener('keydown', onUserInteract);
     };
   }, []);
 
   useEffect(() => {
-    if (!siteRevealed) return undefined;
     const sectionIds = Object.keys(KIP_ANCHORS);
     let ticking = false;
 
@@ -1242,38 +1241,40 @@ export default function LandingPage() {
     evaluate();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [siteRevealed]);
+  }, []);
 
   return (
     <div className={`landing-page-root ${isDark ? 'dark' : 'light'} min-h-screen bg-[var(--wl-bg)] text-[var(--wl-fg)]`}>
-      <div className={`transition-all duration-700 ${siteRevealed ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-        <Navbar isDark={isDark} toggleTheme={toggleTheme} onOpenSection={scrollToSection} />
-      </div>
+      <Navbar isDark={isDark} toggleTheme={toggleTheme} onOpenSection={scrollToSection} />
 
       <main>
-        <Hero heroMounted={heroMounted} />
+        <Hero
+          isDark={isDark}
+          moodOverride={moodOverride}
+          soundEnabled={soundEnabled}
+          onTapMascot={() => setChatOpen((o) => !o)}
+        />
 
-        <div className={`transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${siteRevealed ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-          <MorningSection onBuddyReact={triggerMood} />
-          <AcademiaShowcaseSection onBuddyReact={triggerMood} />
-          <BuddyStageSection
-            onSelectMood={triggerMood}
-            soundEnabled={soundEnabled}
-            setSoundEnabled={setSoundEnabled}
-          />
-          <PlansSection />
-          <FAQSection />
-        </div>
+        <MorningSection onBuddyReact={triggerMood} />
+        <AcademiaShowcaseSection onBuddyReact={triggerMood} />
+        <BuddyStageSection
+          isDark={isDark}
+          moodOverride={moodOverride}
+          onSelectMood={triggerMood}
+          soundEnabled={soundEnabled}
+          setSoundEnabled={setSoundEnabled}
+          onTapMascot={() => setChatOpen((o) => !o)}
+        />
+        <PlansSection />
+        <FAQSection />
       </main>
 
-      <div className={`transition-all duration-1000 ${siteRevealed ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-        <InteractiveFooter isDark={isDark} onOpenSection={scrollToSection} />
-      </div>
+      <InteractiveFooter isDark={isDark} onOpenSection={scrollToSection} />
 
       <Gliding3DKip
         activeStopId={activeStopId}
         isDark={isDark}
-        visible={heroMounted}
+        visible={true}
         moodOverride={moodOverride}
         setMoodOverride={triggerMood}
         soundEnabled={soundEnabled}
