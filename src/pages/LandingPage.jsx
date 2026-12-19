@@ -382,6 +382,7 @@ function Gliding3DKip({
   moodOverride,
   setMoodOverride,
   soundEnabled,
+  setSoundEnabled,
   chatOpen,
   setChatOpen,
   scrollToSection,
@@ -404,7 +405,7 @@ function Gliding3DKip({
 
   const anchor = KIP_ANCHORS[activeStopId] || KIP_ANCHORS.morning;
   const activeMood = moodOverride || anchor.mood;
-  const showFloatingBot = visible && activeStopId !== 'hero' && activeStopId !== 'buddy-stage';
+  const showFloatingBot = visible && activeStopId !== 'buddy-stage';
 
   // Safe viewport-bounded edge anchoring: glides smoothly left/right on wide screens without ever clipping
   const isLeftEdge = isDesktop && anchor.side === 'left' && !chatOpen;
@@ -466,14 +467,25 @@ function Gliding3DKip({
                 <span className="w-2 h-2 rounded-full bg-[var(--wl-accent)] animate-pulse" />
                 <span className="text-xs font-semibold text-[var(--wl-fg)]">Kip · Academic Guide</span>
               </div>
-              <button
-                type="button"
-                onClick={() => setChatOpen(false)}
-                className="p-1 rounded-lg text-[var(--wl-faint)] hover:text-[var(--wl-fg)] cursor-pointer"
-                aria-label="Close Kip"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSoundEnabled((s) => !s)}
+                  className="p-1 rounded-lg text-[var(--wl-faint)] hover:text-[var(--wl-fg)] cursor-pointer"
+                  aria-label="Toggle mascot sound"
+                  title={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+                >
+                  {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> : <VolumeX className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChatOpen(false)}
+                  className="p-1 rounded-lg text-[var(--wl-faint)] hover:text-[var(--wl-fg)] cursor-pointer"
+                  aria-label="Close Kip"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-1.5 py-2.5 border-b border-[var(--wl-line)]">
@@ -629,111 +641,51 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
   );
 };
 
-// ── TYPING MASCOT SPEECH BUBBLE (Framer Interactive Mascot Style) ──
-function TypedSpeechBubble({ text, className = '' }) {
-  const [shown, setShown] = useState(text);
-
-  useEffect(() => {
-    let i = 0;
-    const id = setInterval(() => {
-      i += 2;
-      setShown(text.slice(0, i));
-      if (i >= text.length) clearInterval(id);
-    }, 18);
-    return () => clearInterval(id);
-  }, [text]);
-
-  return (
-    <div
-      className={`inline-block rounded-2xl rounded-bl-sm border border-[var(--wl-line)] bg-[var(--wl-bg)]/95 backdrop-blur-md px-4 py-2.5 text-xs sm:text-[13px] text-[var(--wl-fg)] shadow-[0_10px_28px_-10px_rgba(20,83,45,0.2)] max-w-[270px] text-left ${className}`}
-    >
-      <span>{shown}</span>
-      {shown.length < text.length && (
-        <span className="inline-block w-1.5 h-3.5 bg-[var(--wl-accent)] ml-1 align-middle animate-pulse" />
-      )}
-    </div>
-  );
-}
-
-// ── HERO: FRAMER INTERACTIVE MASCOT SPLIT SHOWCASE (FITS 1366x750 CLEANLY) ──
-const HERO_LINES = [
-  "Hey! Move your cursor — I follow right along.",
-  'Tap me anytime to hear a chime or ask a question!',
-  'Ready to explore attendance & classroom tools?'
-];
-
-const Hero = ({ isDark, moodOverride, soundEnabled, setSoundEnabled, onTapMascot }) => {
-  const [lineIdx, setLineIdx] = useState(0);
-
-  const handleHeroTap = () => {
-    setLineIdx((i) => (i + 1) % HERO_LINES.length);
-    if (onTapMascot) onTapMascot();
-  };
-
+// ── HERO: CENTERED EDITORIAL TEXT ABOVE FULL-WIDTH CLASSROOM SCENE ──
+const Hero = ({ isDark }) => {
   return (
     <section
       id="hero"
-      className="relative py-8 sm:py-12 px-4 sm:px-8 overflow-hidden"
+      className="relative pt-8 sm:pt-12 pb-10 sm:pb-14 px-4 sm:px-8 overflow-hidden"
     >
       <div className="pointer-events-none absolute inset-0">
-        <AsciiField opacity={0.35} />
+        <AsciiField opacity={0.32} />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-6xl rounded-[40px] sm:rounded-[52px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)]/90 backdrop-blur-xl px-7 py-10 sm:px-14 sm:py-14 shadow-[0_24px_60px_-28px_rgba(11,28,18,0.14)]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-10">
-          {/* Left Editorial Headline & Single Primary Action */}
-          <div className="lg:col-span-6 text-center lg:text-left space-y-8">
-            <h1 className="text-5xl sm:text-6xl lg:text-[74px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.03]">
-              Academic clarity
-              <br />
-              <span className="text-[var(--wl-muted)]">for every </span>
-              <span className="font-editorial-italic text-[var(--wl-accent)]">classroom.</span>
-            </h1>
+      <div className="relative z-10 mx-auto max-w-6xl rounded-[36px] sm:rounded-[48px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)]/92 backdrop-blur-xl px-5 pt-10 pb-5 sm:px-10 sm:pt-14 sm:pb-8 shadow-[0_24px_60px_-28px_rgba(11,28,18,0.14)] overflow-hidden">
+        {/* Centered Headline + Actions */}
+        <div className="max-w-3xl mx-auto text-center space-y-6 pb-8 sm:pb-10">
+          <h1 className="text-4xl sm:text-6xl lg:text-[72px] font-normal tracking-tight text-[var(--wl-fg)] leading-[1.03]">
+            Academic clarity
+            <br />
+            <span className="text-[var(--wl-muted)]">for every </span>
+            <span className="font-editorial-italic text-[var(--wl-accent)]">classroom.</span>
+          </h1>
 
-            <div className="flex items-center justify-center lg:justify-start gap-5">
-              <Link to="/activate">
-                <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 rounded-full text-[15px]">
-                  <RollText icon={ArrowRight}>Get started</RollText>
-                </button>
-              </Link>
-              <Link to="/login" className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] px-2 py-2 transition-colors">
-                Sign in
-              </Link>
-            </div>
-          </div>
-
-          {/* Right Framer-Style Glossy 3D Mascot Stage */}
-          <div className="lg:col-span-6 relative overflow-hidden flex flex-col items-center justify-center rounded-[32px] bg-[var(--wl-bg)] border-[1.5px] border-[var(--wl-line)] py-6 px-4 min-h-[340px] sm:min-h-[390px] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_18px_40px_-26px_rgba(29,78,216,0.16)]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-14 -right-14 w-56 h-56 rounded-full opacity-55 blur-3xl"
-              style={{ background: 'radial-gradient(circle, var(--wl-cobalt-soft) 0%, transparent 72%)' }}
-            />
-            <button
-              type="button"
-              onClick={() => setSoundEnabled((s) => !s)}
-              aria-label="Toggle mascot sound"
-              className="absolute top-4 right-4 z-10 grid size-8 place-items-center rounded-full border-[1.5px] border-[var(--wl-line-strong)] bg-[var(--wl-surface)] text-[var(--wl-muted)] hover:text-[var(--wl-cobalt)] hover:border-[var(--wl-cobalt)] transition-colors cursor-pointer"
-              title={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+          <div className="flex items-center justify-center gap-5 pt-1">
+            <Link to="/activate">
+              <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 rounded-full text-[15px]">
+                <RollText icon={ArrowRight}>Get started</RollText>
+              </button>
+            </Link>
+            <Link
+              to="/login"
+              className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-cobalt)] px-2 py-2 transition-colors"
             >
-              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[var(--wl-accent)]" /> : <VolumeX className="w-3.5 h-3.5" />}
-            </button>
-
-            <div className="mb-1">
-              <TypedSpeechBubble text={HERO_LINES[lineIdx]} />
-            </div>
-
-            <div className="w-[240px] h-[240px] sm:w-[290px] sm:h-[290px]">
-              <Kip3DBuddy
-                isDark={isDark}
-                mood={moodOverride || 'wave'}
-                scale={1.08}
-                soundEnabled={soundEnabled}
-                onTap={handleHeroTap}
-                className="w-full h-full"
-              />
-            </div>
+              Sign in
+            </Link>
           </div>
+        </div>
+
+        {/* Bottom Panoramic Classroom Visual */}
+        <div className="relative rounded-[24px] sm:rounded-[32px] overflow-hidden border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-bg)] shadow-[0_18px_46px_-26px_rgba(29,78,216,0.14)]">
+          <img
+            src="/assets/classroom/hero-classroom.jpg"
+            alt="Sunlit modern coaching lecture room with curved student desks and chalkboard"
+            className={`w-full h-[210px] sm:h-[300px] lg:h-[340px] object-cover object-center transition-all duration-300 ${
+              isDark ? 'brightness-[0.86] contrast-[1.06]' : ''
+            }`}
+          />
         </div>
       </div>
     </section>
@@ -1252,13 +1204,7 @@ export default function LandingPage() {
       <Navbar isDark={isDark} toggleTheme={toggleTheme} onOpenSection={scrollToSection} />
 
       <main>
-        <Hero
-          isDark={isDark}
-          moodOverride={moodOverride}
-          soundEnabled={soundEnabled}
-          setSoundEnabled={setSoundEnabled}
-          onTapMascot={() => setChatOpen((o) => !o)}
-        />
+        <Hero isDark={isDark} />
 
         <MorningSection onBuddyReact={triggerMood} />
         <AcademiaShowcaseSection onBuddyReact={triggerMood} />
@@ -1282,6 +1228,7 @@ export default function LandingPage() {
         moodOverride={moodOverride}
         setMoodOverride={triggerMood}
         soundEnabled={soundEnabled}
+        setSoundEnabled={setSoundEnabled}
         chatOpen={chatOpen}
         setChatOpen={setChatOpen}
         scrollToSection={scrollToSection}
