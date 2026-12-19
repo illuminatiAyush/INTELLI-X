@@ -802,7 +802,7 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
           >
             <div className="p-4 pb-0">
               <img
-                src="/classroom/teacher_individual_guidance.png"
+                src="/assets/classroom/teacher_individual_guidance.png"
                 alt="Teacher mentoring a student individually in class"
                 className="w-full h-60 sm:h-72 object-cover rounded-[26px]"
               />
@@ -844,7 +844,7 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
           >
             <div className="p-4 pb-0">
               <img
-                src="/classroom/classroom_teacher_whiteboard.png"
+                src="/assets/classroom/classroom_teacher_whiteboard.png"
                 alt="Faculty teaching at classroom whiteboard"
                 className="w-full h-60 sm:h-72 object-cover rounded-[26px]"
               />
