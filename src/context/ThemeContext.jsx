@@ -5,14 +5,14 @@ const ThemeContext = createContext()
 export const useTheme = () => useContext(ThemeContext)
 
 const getInitialTheme = () => {
-  if (typeof window === 'undefined') return true
+  if (typeof window === 'undefined') return false
   try {
     const saved = localStorage.getItem('theme') || localStorage.getItem('intellix_theme')
     if (saved === 'dark') return true
     if (saved === 'light') return false
-    return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? true
-  } catch (e) {
-    return true
+    return false
+  } catch {
+    return false
   }
 }
 

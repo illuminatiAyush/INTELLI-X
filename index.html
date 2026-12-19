@@ -24,7 +24,7 @@
     ;(function () {
       try {
         var saved = localStorage.getItem('theme') || localStorage.getItem('intellix_theme');
-        var isDark = saved ? (saved === 'dark') : true;
+        var isDark = saved ? (saved === 'dark') : false;
         var root = document.documentElement;
         if (isDark) {
           root.classList.add('dark');
