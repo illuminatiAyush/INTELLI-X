@@ -800,11 +800,13 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
             className="lg:col-span-6 rounded-[34px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] overflow-hidden flex flex-col justify-between shadow-[0_16px_44px_-28px_rgba(11,28,18,0.12)]"
           >
             <div className="p-4 pb-0">
-              <img
-                src="/assets/classroom/teacher_individual_guidance.png"
-                alt="Teacher mentoring a student individually in class"
-                className="w-full h-60 sm:h-72 object-cover rounded-[26px]"
-              />
+              <div className="overflow-hidden rounded-[26px]">
+                <img
+                  src="/assets/classroom/study-lounge-3d.jpg"
+                  alt="Warm sunlit coaching study table with laptop, notebooks, and study booths"
+                  className="w-full h-60 sm:h-72 object-cover scale-[1.06] object-center"
+                />
+              </div>
             </div>
             <div className="p-7 sm:p-9 space-y-5">
               <h3 className="text-2xl font-normal text-[var(--wl-fg)]">
