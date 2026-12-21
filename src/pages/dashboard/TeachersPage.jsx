@@ -5,7 +5,7 @@ import { Plus, Search, Pencil, Trash2, Mail, BookOpen, Phone, UserCheck } from '
 import { createPortal } from 'react-dom'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton } from '../../components/ui/Skeletons'
-import { FALLBACK_TEACHERS } from '../../demo/dashboardMockData'
+import { FALLBACK_TEACHERS, mergeWithMock } from '../../demo/dashboardMockData'
 
 const TeachersPage = ({ hideHeader = false }) => {
   const { profile } = useAuth()
@@ -20,7 +20,7 @@ const TeachersPage = ({ hideHeader = false }) => {
     return data || []
   })
 
-  const teachers = (teachersData && teachersData.length > 0) ? teachersData : FALLBACK_TEACHERS
+  const teachers = mergeWithMock(teachersData, FALLBACK_TEACHERS, (t) => t.id || t.email, 8)
   const loading = teachersLoading && !teachersData
 
   const [submitting, setSubmitting] = useState(false)

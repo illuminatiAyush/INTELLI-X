@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { CardSkeleton } from '../../components/ui/Skeletons'
+import { FALLBACK_TESTS, FALLBACK_STUDENT_RESULTS, mergeWithMock } from '../../demo/dashboardMockData'
 
 const ActiveTestsPage = ({ hideHeader = false }) => {
   const { user } = useAuth()
@@ -46,8 +47,12 @@ const ActiveTestsPage = ({ hideHeader = false }) => {
     return { tests: testsWithQuestions, results: resultMap }
   }, { enabled: !!user })
 
-  const tests = pageData?.tests || []
-  const results = pageData?.results || {}
+  const tests = mergeWithMock(pageData?.tests, FALLBACK_TESTS, (t) => t.id || t.title, 8)
+  const fallbackResultMap = {}
+  FALLBACK_STUDENT_RESULTS.forEach((r) => {
+    if (r.tests?.id) fallbackResultMap[r.tests.id] = r
+  })
+  const results = { ...fallbackResultMap, ...(pageData?.results || {}) }
   const loading = pageLoading && !pageData
 
   const fetchTestsRef = useRef(refetchPage)
@@ -131,6 +136,10 @@ const ActiveTestsPage = ({ hideHeader = false }) => {
 
   const handleStartTest = (test) => {
     const status = getTestStatus(test)
+    if (test.isMock) {
+      toast('Sample test preview — live teacher tests open directly in exam mode.', { icon: '📝' })
+      return
+    }
     if (!status.canAttempt) {
       toast.error('This test is not available for attempt')
       return

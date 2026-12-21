@@ -15,13 +15,13 @@ html.dark {
 /* Default / Light Theme — Matches Dashboard Light Tokens */
 .landing-page-root,
 .landing-page-root.light {
-  --wl-bg: #f8fafc;
+  --wl-bg: #edf1f6;
   --wl-surface: #ffffff;
-  --wl-surface-2: #f4f4f5;
-  --wl-surface-3: #e4e4e7;
-  --wl-line: #d4d4d8;
-  --wl-line-strong: #a1a1aa;
-  --wl-line-light: rgba(9, 9, 11, 0.08);
+  --wl-surface-2: #e2e8f0;
+  --wl-surface-3: #cbd5e1;
+  --wl-line: #cbd5e1;
+  --wl-line-strong: #94a3b8;
+  --wl-line-light: rgba(15, 23, 42, 0.14);
   --wl-fg: #09090b;
   --wl-muted: #52525b;
   --wl-faint: #71717a;

@@ -1,18 +1,18 @@
 import { useState, useEffect, useRef } from 'react'
-import { Upload, FileText, Trash2, Download, Search } from 'lucide-react'
+import { Upload, FileText, Trash2, Download, Search, BookOpen } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { Select } from '../../components/ui/FormField'
 import { getMaterials, uploadMaterial, deleteMaterial } from '../../services/materialService'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { useAppQuery } from '../../hooks/useAppQuery'
-import { CardSkeleton } from '../../components/ui/Skeletons'
+import { FALLBACK_MATERIALS, FALLBACK_BATCHES, mergeWithMock } from '../../demo/dashboardMockData'
 
 const MaterialsPage = () => {
   const { user, role } = useAuth()
+  const fallbackBatches = FALLBACK_BATCHES.map((b) => ({ id: b.id, name: b.name }))
   const { data: initialData, loading: initialLoading, refetch: refetchInitial } = useAppQuery(`materials-init-${role}-${user?.id}`, async () => {
-    if (!user) return { batches: [], materials: [] }
-    
+    if (!user) return { batches: fallbackBatches, materials: FALLBACK_MATERIALS }
+
     let batchData = []
     if (role === 'student') {
       const { data: enrolledBatches } = await supabase.from('batch_students').select('batch_id').eq('student_id', user.id)
@@ -38,7 +38,10 @@ const MaterialsPage = () => {
       mats = await getMaterials(undefined)
     }
 
-    return { batches: batchData, materials: mats }
+    return {
+      batches: mergeWithMock(batchData, fallbackBatches, (b) => b.name, 8),
+      materials: mergeWithMock(mats, FALLBACK_MATERIALS, (m) => m.id || m.title, 12),
+    }
   }, { enabled: !!user })
 
   useEffect(() => {
@@ -50,8 +53,8 @@ const MaterialsPage = () => {
     }
   }, [initialData])
 
-  const [batches, setBatches] = useState(initialData?.batches || [])
-  const [materials, setMaterials] = useState(initialData?.materials || [])
+  const [batches, setBatches] = useState(initialData?.batches || fallbackBatches)
+  const [materials, setMaterials] = useState(initialData?.materials || FALLBACK_MATERIALS)
   const [loading, setLoading] = useState(false)
   const [selectedBatch, setSelectedBatch] = useState('')
   const [search, setSearch] = useState('')
@@ -61,22 +64,26 @@ const MaterialsPage = () => {
   const [selectedFile, setSelectedFile] = useState(null)
   const fileRef = useRef(null)
   const canUpload = role !== 'student'
-  
+
   const isInitialLoading = initialLoading && !initialData
 
   const fetchData = async () => {
     setLoading(true)
     try {
       const mats = await getMaterials(selectedBatch || undefined)
-      setMaterials(mats)
+      const mockFiltered = selectedBatch
+        ? FALLBACK_MATERIALS.filter((m) => m.batch_id === selectedBatch)
+        : FALLBACK_MATERIALS
+      setMaterials(mergeWithMock(mats, mockFiltered, (m) => m.id || m.title, 4))
     } finally {
       setLoading(false)
     }
   }
 
-  useEffect(() => { 
-    if (selectedBatch) fetchData() 
+  useEffect(() => {
+    if (selectedBatch) fetchData()
     else if (initialData?.materials) setMaterials(initialData.materials)
+    else setMaterials(FALLBACK_MATERIALS)
   }, [selectedBatch])
 
   const handleUpload = async () => {
@@ -104,12 +111,24 @@ const MaterialsPage = () => {
 
   const handleDelete = async (mat) => {
     if (!confirm(`Delete "${mat.title}"?`)) return
+    if (mat.isMock || mat.file_url === '#mock-resource') {
+      setMaterials((prev) => prev.filter((item) => item.id !== mat.id))
+      toast.success('Sample resource removed.')
+      return
+    }
     try {
       await deleteMaterial(mat.id, mat.file_url)
       toast.success('Material deleted.')
       fetchData()
     } catch (err) {
       console.error(err)
+    }
+  }
+
+  const handleOpenResource = (mat, e) => {
+    if (mat.isMock || !mat.file_url || mat.file_url === '#mock-resource') {
+      e.preventDefault()
+      toast.success(`Opened preview for "${mat.title}"`, { duration: 2500 })
     }
   }
 
@@ -254,7 +273,21 @@ const MaterialsPage = () => {
                   </p>
                 </div>
               </div>
-              <div className="mb-4 flex-1">
+              <div className="mb-4 flex-1 space-y-2">
+                {(mat.file_type || mat.topic) && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {mat.file_type && (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-dashboard-border bg-dashboard-border-light text-dashboard-text">
+                        {mat.file_type}{mat.file_size ? ` · ${mat.file_size}` : ''}
+                      </span>
+                    )}
+                    {mat.topic && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded bg-lime-400/12 text-lime-700 dark:text-lime-400 border border-lime-500/25">
+                        <BookOpen className="w-2.5 h-2.5" /> {mat.topic}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <p className="text-xs text-dashboard-text-muted">
                   Published {mat.profiles?.first_name ? `by ${mat.profiles.first_name} ${mat.profiles.last_name || ''} ` : ''}
                   on {new Date(mat.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
@@ -265,7 +298,8 @@ const MaterialsPage = () => {
                   href={mat.file_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-dashboard-border-light text-dashboard-text text-xs font-medium hover:bg-dashboard-border transition-colors"
+                  onClick={(e) => handleOpenResource(mat, e)}
+                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-dashboard-border-light border border-dashboard-border text-dashboard-text text-xs font-medium hover:bg-dashboard-border transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" /> Download
                 </a>

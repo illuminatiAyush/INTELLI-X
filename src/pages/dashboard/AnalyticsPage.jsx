@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import StatsCard from '../../components/ui/StatsCard'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { DashboardSkeleton } from '../../components/ui/Skeletons'
-import { FALLBACK_ANALYTICS } from '../../demo/dashboardMockData'
+import { FALLBACK_ANALYTICS, mergeWithMock } from '../../demo/dashboardMockData'
 
 // Import student analytics components
 import {
@@ -326,17 +326,17 @@ const AnalyticsPage = () => {
 
   const effectiveData = hasRealData ? analyticsData : FALLBACK_ANALYTICS
 
-  const batchStats = (effectiveData?.batchStats?.length ? effectiveData.batchStats : FALLBACK_ANALYTICS.batchStats)
-  const topStudents = (effectiveData?.topStudents?.length ? effectiveData.topStudents : FALLBACK_ANALYTICS.topStudents)
-  const weakStudents = (effectiveData?.weakStudents?.length ? effectiveData.weakStudents : FALLBACK_ANALYTICS.weakStudents)
-  const recentResults = (effectiveData?.recentResults?.length ? effectiveData.recentResults : FALLBACK_ANALYTICS.recentResults)
+  const batchStats = mergeWithMock(effectiveData?.batchStats, FALLBACK_ANALYTICS.batchStats, (b) => b.id || b.name, 6)
+  const topStudents = mergeWithMock(effectiveData?.topStudents, FALLBACK_ANALYTICS.topStudents, (s) => s.id || s.name, 6)
+  const weakStudents = mergeWithMock(effectiveData?.weakStudents, FALLBACK_ANALYTICS.weakStudents, (s) => s.id || s.name, 4)
+  const recentResults = mergeWithMock(effectiveData?.recentResults, FALLBACK_ANALYTICS.recentResults, (r) => r.title, 6)
   const overallStats = (effectiveData?.overallStats && (effectiveData.overallStats.totalStudents > 0 || effectiveData.overallStats.totalTests > 0))
     ? effectiveData.overallStats
     : FALLBACK_ANALYTICS.overallStats
-  
+
   // Enhanced student data
-  const testScores = (effectiveData?.testScores?.length ? effectiveData.testScores : FALLBACK_ANALYTICS.testScores)
-  const subjects = (effectiveData?.subjects?.length ? effectiveData.subjects : FALLBACK_ANALYTICS.subjects)
+  const testScores = mergeWithMock(effectiveData?.testScores, FALLBACK_ANALYTICS.testScores, (t) => t.test, 8)
+  const subjects = mergeWithMock(effectiveData?.subjects, FALLBACK_ANALYTICS.subjects, (s) => s.name, 5)
   const currentGoalStats = effectiveData?.currentGoalStats || { score: 88, rank: 4 }
 
   if (loading) return <DashboardSkeleton />

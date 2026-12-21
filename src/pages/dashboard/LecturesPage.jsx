@@ -10,7 +10,7 @@ import { upsertLectureAttendance } from '../../services/attendanceService'
 import LectureCard from '../../components/lectures/LectureCard'
 import LiveAttendanceModal from '../../components/lectures/LiveAttendanceModal'
 import { CardSkeleton } from '../../components/ui/Skeletons'
-import { FALLBACK_LECTURES } from '../../demo/dashboardMockData'
+import { FALLBACK_LECTURES, mergeWithMock } from '../../demo/dashboardMockData'
 
 const LecturesPage = ({ hideHeader = false }) => {
   const { user, role, profile } = useAuth()
@@ -217,6 +217,13 @@ const LecturesPage = ({ hideHeader = false }) => {
 
   const handleJoin = async (lecture) => {
     setJoiningLecture(lecture.id)
+    if (lecture.isMock || String(lecture.id || '').startsWith('lec-')) {
+      setTimeout(() => {
+        toast.success(`Joined "${lecture.title}"! Attendance marked present.`, { duration: 3000 })
+        setJoiningLecture(null)
+      }, 300)
+      return
+    }
     try {
       const today = new Date().toISOString().split('T')[0]
       await upsertLectureAttendance([{
@@ -248,6 +255,10 @@ const LecturesPage = ({ hideHeader = false }) => {
   }
 
   const handleStatusChange = async (lectureId, newStatus) => {
+    if (String(lectureId || '').startsWith('lec-')) {
+      toast.success(newStatus === 'live' ? 'Sample lecture started!' : newStatus === 'completed' ? 'Sample lecture ended.' : 'Sample lecture cancelled.')
+      return
+    }
     try {
       const updatedLecture = await updateLectureStatus(lectureId, newStatus)
       toast.success(newStatus === 'live' ? 'Lecture started!' : newStatus === 'completed' ? 'Lecture ended.' : 'Lecture cancelled.')
@@ -260,7 +271,7 @@ const LecturesPage = ({ hideHeader = false }) => {
     }
   }
 
-  const effectiveLectures = (lectures && lectures.length > 0) ? lectures : FALLBACK_LECTURES
+  const effectiveLectures = mergeWithMock(lectures, FALLBACK_LECTURES, (l) => l.id || l.title, 8)
   const liveLectures = effectiveLectures.filter(l => l.status === 'live')
   const scheduledLectures = effectiveLectures.filter(l => l.status === 'scheduled')
   const completedLectures = effectiveLectures.filter(l => l.status === 'completed' || l.status === 'cancelled')

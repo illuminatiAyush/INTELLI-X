@@ -15,7 +15,7 @@ import toast from 'react-hot-toast'
 import AITestCreatorModal from '../../components/teacher/AITestCreatorModal'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton } from '../../components/ui/Skeletons'
-import { FALLBACK_TESTS, FALLBACK_BATCHES } from '../../demo/dashboardMockData'
+import { FALLBACK_TESTS, FALLBACK_BATCHES, mergeWithMock } from '../../demo/dashboardMockData'
 
 import ResultsPage from './ResultsPage'
 import LeaderboardPage from './LeaderboardPage'
@@ -60,8 +60,8 @@ const TestManagement = () => {
   }, { enabled: !!user })
 
   const fallbackBatches = FALLBACK_BATCHES.map(b => ({ id: b.id, name: b.name }))
-  const tests = (testsData?.tests && testsData.tests.length > 0) ? testsData.tests : FALLBACK_TESTS
-  const batches = (testsData?.batches && testsData.batches.length > 0) ? testsData.batches : fallbackBatches
+  const tests = mergeWithMock(testsData?.tests, FALLBACK_TESTS, (t) => t.id || t.title, 8)
+  const batches = mergeWithMock(testsData?.batches, fallbackBatches, (b) => b.id || b.name, 8)
   const loading = testsLoading && !testsData
 
   const [form, setForm] = useState({ title: '', batch_id: '', date: new Date().toLocaleDateString('en-CA'), total_marks: '100' })

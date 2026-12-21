@@ -18,7 +18,7 @@ import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton, CardSkeleton } from '../../components/ui/Skeletons'
-import { FALLBACK_ATTENDANCE_SUBJECTS, FALLBACK_BATCHES, FALLBACK_STUDENTS } from '../../demo/dashboardMockData'
+import { FALLBACK_ATTENDANCE_SUBJECTS, FALLBACK_BATCHES, FALLBACK_STUDENTS, FALLBACK_LECTURES, mergeWithMock } from '../../demo/dashboardMockData'
 import { downloadStudentPdfReport } from '../../utils/studentPdfReport'
 
 // ─── Student view: enrolled subjects + date-wise attendance ─────────────────
@@ -56,7 +56,7 @@ const StudentAttendanceView = ({ user, profile }) => {
     return subjectList
   }, { enabled: !!user })
 
-  const subjects = (attendanceData && attendanceData.length > 0) ? attendanceData : FALLBACK_ATTENDANCE_SUBJECTS
+  const subjects = mergeWithMock(attendanceData, FALLBACK_ATTENDANCE_SUBJECTS, (s) => s.batch?.id || s.batch?.name, 6)
   const loading = attendanceLoading && !attendanceData
   const [expanded, setExpanded] = useState(null)
 
@@ -293,7 +293,7 @@ const AdminAttendanceView = ({ user, role }) => {
   }, { enabled: !!user })
 
   const fallbackBatches = FALLBACK_BATCHES.map(b => ({ id: b.id, name: b.name, subject: b.subject }))
-  const batches = (initialData?.batches && initialData.batches.length > 0) ? initialData.batches : fallbackBatches
+  const batches = mergeWithMock(initialData?.batches, fallbackBatches, (b) => b.id || b.name, 8)
   const isInitialLoading = initialLoading && !initialData
 
   useEffect(() => {
@@ -313,12 +313,15 @@ const AdminAttendanceView = ({ user, role }) => {
           .eq('batch_id', selectedBatch)
           .order('id', { ascending: false })
           .limit(15)
-        const list = data || []
+        const fallbackBatchLectures = FALLBACK_LECTURES.filter((l) => l.batch_id === selectedBatch)
+        const mockLectures = fallbackBatchLectures.length > 0 ? fallbackBatchLectures : FALLBACK_LECTURES.slice(0, 6)
+        const list = (data && data.length > 0) ? data : mockLectures
         setLectures(list)
         setSelectedLecture(list[0]?.id || '')
       } catch {
-        setLectures([])
-        setSelectedLecture('')
+        const mockLectures = FALLBACK_LECTURES.slice(0, 6)
+        setLectures(mockLectures)
+        setSelectedLecture(mockLectures[0]?.id || '')
       }
     }
     loadLectures()

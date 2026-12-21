@@ -1,45 +1,26 @@
+import { useState } from 'react'
 import { motion as Motion } from 'framer-motion'
-import { FileText, Users, ClipboardCheck, BookOpen, Layers, Phone, Calendar, Activity } from 'lucide-react'
+import { FileText, Users, ClipboardCheck, BookOpen, Layers, Phone, Calendar, Activity, Megaphone, Search } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { CardSkeleton } from '../../components/ui/Skeletons'
+import { FALLBACK_LOGS, mergeWithMock } from '../../demo/dashboardMockData'
 
-const FALLBACK_LOGS = [
-  {
-    id: 'act-1',
-    type: 'attendance',
-    icon: ClipboardCheck,
-    color: 'green',
-    description: 'Prof. Verma marked attendance for Alpha JEE 2026 (38 present, 4 absent).',
-    timestamp: new Date(Date.now() - 15 * 60000).toISOString(),
-  },
-  {
-    id: 'act-2',
-    type: 'lecture',
-    icon: Calendar,
-    color: 'sky',
-    description: 'Admin scheduled Advanced Mechanics in Lecture Hall A.',
-    timestamp: new Date(Date.now() - 60 * 60000).toISOString(),
-  },
-  {
-    id: 'act-3',
-    type: 'material',
-    icon: BookOpen,
-    color: 'amber',
-    description: 'Dr. Ananya Ray uploaded "Wave Optics Comprehensive Formula Sheet.pdf".',
-    timestamp: new Date(Date.now() - 180 * 60000).toISOString(),
-  },
-  {
-    id: 'act-4',
-    type: 'call',
-    icon: Phone,
-    color: 'fuchsia',
-    description: 'Logged parent intervention call for Aarav Mehta (68% attendance).',
-    timestamp: new Date(Date.now() - 240 * 60000).toISOString(),
-  },
-]
+const iconForType = (type = '') => {
+  if (type.includes('call')) return Phone
+  if (type.includes('material') || type.includes('resource')) return BookOpen
+  if (type.includes('lecture') || type.includes('schedule')) return Calendar
+  if (type.includes('notice')) return Megaphone
+  if (type.includes('batch')) return Layers
+  if (type.includes('student')) return Users
+  if (type.includes('attendance')) return ClipboardCheck
+  return FileText
+}
 
 const LogsPage = () => {
+  const [category, setCategory] = useState('all')
+  const [search, setSearch] = useState('')
+
   const { data: logsData, loading: logsLoading } = useAppQuery('activity-logs', async () => {
     try {
       const [studentsRes, attendanceRes, materialsRes, batchesRes, auditRes] = await Promise.all([
@@ -55,7 +36,7 @@ const LogsPage = () => {
         combined.push({
           id: `audit-${item.id}`,
           type: item.action_type,
-          icon: item.action_type?.includes('call') ? Phone : item.action_type?.includes('resource') ? BookOpen : item.action_type?.includes('lecture') ? Calendar : ClipboardCheck,
+          icon: iconForType(item.action_type),
           color: item.action_type?.includes('call') ? 'fuchsia' : 'green',
           description: item.description,
           actor: item.actor_name,
@@ -76,22 +57,34 @@ const LogsPage = () => {
       })
 
       combined.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
-      return combined.length > 0 ? combined.slice(0, 30) : FALLBACK_LOGS
+      const enrichedFallbacks = FALLBACK_LOGS.map((l) => ({ ...l, icon: iconForType(l.type) }))
+      return mergeWithMock(combined, enrichedFallbacks, (x) => x.id || x.description, 14).slice(0, 35)
     } catch {
-      return FALLBACK_LOGS
+      return FALLBACK_LOGS.map((l) => ({ ...l, icon: iconForType(l.type) }))
     }
   })
 
   const loading = logsLoading && !logsData
-  const logs = logsData || FALLBACK_LOGS
+  const logs = logsData || FALLBACK_LOGS.map((l) => ({ ...l, icon: iconForType(l.type) }))
+
+  const filteredLogs = logs
+    .filter((l) => {
+      if (category === 'all') return true
+      return String(l.type || '').toLowerCase().includes(category)
+    })
+    .filter((l) => {
+      if (!search.trim()) return true
+      const q = search.toLowerCase()
+      return l.description?.toLowerCase().includes(q) || l.actor?.toLowerCase().includes(q)
+    })
 
   const colorMap = {
     neutral: 'bg-dashboard-border-light text-dashboard-text',
-    green: 'bg-emerald-500/15 text-emerald-500',
-    red: 'bg-rose-500/15 text-rose-500',
-    sky: 'bg-sky-500/15 text-sky-500',
-    amber: 'bg-amber-500/15 text-amber-500',
-    fuchsia: 'bg-fuchsia-500/15 text-fuchsia-500',
+    green: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+    red: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+    sky: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
+    amber: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+    fuchsia: 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400',
   }
 
   if (loading) {
@@ -103,33 +96,68 @@ const LogsPage = () => {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center gap-3">
-        <span className="p-2 rounded-xl bg-lime-500/15 text-lime-600 dark:text-lime-400 border border-lime-500/25">
-          <Activity className="w-5 h-5" />
-        </span>
-        <div>
-          <Motion.h1
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="text-2xl sm:text-3xl font-bold text-dashboard-text tracking-tight"
-          >
-            Activity Log
-          </Motion.h1>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="p-2 rounded-xl bg-lime-500/15 text-lime-600 dark:text-lime-400 border border-lime-500/25">
+            <Activity className="w-5 h-5" />
+          </span>
+          <div>
+            <Motion.h1
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="text-2xl sm:text-3xl font-bold text-dashboard-text tracking-tight"
+            >
+              Activity Log
+            </Motion.h1>
+          </div>
         </div>
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-dashboard-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter audit trail..."
+            className="dashboard-input pl-9 text-xs"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'all', label: `All Events (${logs.length})` },
+          { id: 'attendance', label: 'Attendance' },
+          { id: 'lecture', label: 'Schedule' },
+          { id: 'material', label: 'Resources' },
+          { id: 'call', label: 'Parent Calls' },
+          { id: 'test', label: 'Tests' },
+        ].map((pill) => (
+          <button
+            key={pill.id}
+            onClick={() => setCategory(pill.id)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+              category === pill.id
+                ? 'bg-dashboard-primary text-[var(--dashboard-primary-fg)] border-dashboard-primary'
+                : 'bg-dashboard-card text-dashboard-text-secondary border-dashboard-border hover:border-[var(--dashboard-border-hover,#94a3b8)]'
+            }`}
+          >
+            {pill.label}
+          </button>
+        ))}
       </div>
 
       <Motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl border border-dashboard-border bg-dashboard-card p-6"
+        className="dashboard-card p-4 sm:p-6"
       >
-        {logs.length === 0 ? (
+        {filteredLogs.length === 0 ? (
           <p className="text-dashboard-text-secondary text-sm py-8 text-center">No activity recorded yet</p>
         ) : (
           <div className="space-y-1.5">
-            {logs.map((log, i) => {
-              const Icon = log.icon || FileText
+            {filteredLogs.map((log, i) => {
+              const Icon = log.icon || iconForType(log.type) || FileText
               return (
                 <Motion.div
                   key={log.id}

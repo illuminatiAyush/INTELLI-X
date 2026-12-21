@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useAppQuery, clearAppCache } from '../../hooks/useAppQuery'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
-import { FALLBACK_STUDENTS } from '../../demo/dashboardMockData'
+import { FALLBACK_STUDENTS, mergeWithMock } from '../../demo/dashboardMockData'
 
 // Avatar color generator
 const getAvatarColor = (name) => {
@@ -97,7 +97,7 @@ const StudentsPage = ({ hideHeader = false }) => {
     return data || []
   }, { enabled: !!profile?.institute_id })
 
-  const students = (studentsData && studentsData.length > 0) ? studentsData : FALLBACK_STUDENTS
+  const students = mergeWithMock(studentsData, FALLBACK_STUDENTS, (s) => s.id || s.email, 12)
   const loading = studentsLoading && !studentsData
 
   const [editing, setEditing] = useState(null)

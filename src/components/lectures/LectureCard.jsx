@@ -25,7 +25,7 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
       </span>
     )
     if (isCancelled) return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--border-subtle)] text-gray-400 text-[11px] font-bold rounded-full border border-gray-200">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--border-subtle)] text-dashboard-text-secondary text-[11px] font-bold rounded-full border border-dashboard-border">
         <AlertTriangle className="w-3 h-3" /> Cancelled
       </span>
     )
@@ -47,10 +47,10 @@ const LectureCard = ({ lecture, role, onStatusChange, onOpenAttendance, onJoin, 
       animate={{ opacity: 1, y: 0 }}
       className={`flex flex-col rounded-2xl border transition-all overflow-hidden ${
         isLive
-          ? 'bg-emerald-500/5 border-emerald-500/30'
-          : 'bg-dashboard-card border-dashboard-border hover:border-dashboard-border-light'
+          ? 'bg-emerald-500/5 border-emerald-500/35'
+          : 'bg-dashboard-card border-dashboard-border hover:border-[var(--dashboard-border-hover,#94a3b8)] hover:shadow-md'
       }`}
-      style={{ boxShadow: 'var(--shadow-card)' }}
+      style={{ boxShadow: 'var(--dashboard-card-shadow, var(--shadow-card))' }}
     >
       {/* Card header */}
       <div className="p-5 flex-1">

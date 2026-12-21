@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { CardSkeleton } from '../../components/ui/Skeletons'
-import { FALLBACK_BATCHES, FALLBACK_TESTS, FALLBACK_LEADERBOARD } from '../../demo/dashboardMockData'
+import { FALLBACK_BATCHES, FALLBACK_TESTS, FALLBACK_LEADERBOARD, mergeWithMock } from '../../demo/dashboardMockData'
 
 const LeaderboardPage = ({ hideHeader = false }) => {
   const { user, role } = useAuth()
@@ -33,7 +33,7 @@ const LeaderboardPage = ({ hideHeader = false }) => {
   }, { enabled: !!user })
 
   const fallbackBatches = FALLBACK_BATCHES.map(b => ({ id: b.id, name: b.name }))
-  const batches = (initialData?.batches && initialData.batches.length > 0) ? initialData.batches : fallbackBatches
+  const batches = mergeWithMock(initialData?.batches, fallbackBatches, (b) => b.id || b.name, 8)
   const isInitialLoading = initialLoading && !initialData
   const [selectedBatch, setSelectedBatch] = useState('')
   const [tests, setTests] = useState([])
@@ -60,7 +60,7 @@ const LeaderboardPage = ({ hideHeader = false }) => {
           .order('date', { ascending: false })
         
         const fallbackTests = FALLBACK_TESTS.map(t => ({ id: t.id, title: t.title }))
-        const effectiveTests = (data && data.length > 0) ? data : fallbackTests
+        const effectiveTests = mergeWithMock(data, fallbackTests, (t) => t.id || t.title, 8)
         setTests(effectiveTests)
         if (effectiveTests?.length > 0) setSelectedTest(effectiveTests[0].id)
         else setSelectedTest('')

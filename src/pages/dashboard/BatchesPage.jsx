@@ -11,7 +11,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { CardSkeleton } from '../../components/ui/Skeletons'
 import toast from 'react-hot-toast'
-import { FALLBACK_BATCHES, FALLBACK_TEACHERS } from '../../demo/dashboardMockData'
+import { FALLBACK_BATCHES, FALLBACK_TEACHERS, FALLBACK_STUDENTS, mergeWithMock } from '../../demo/dashboardMockData'
 
 import StudentsPage from './StudentsPage'
 import TeachersPage from './TeachersPage'
@@ -49,8 +49,8 @@ const BatchList = () => {
     }
   }, { enabled: !!profile })
 
-  const batches = (batchesData?.batches && batchesData.batches.length > 0) ? batchesData.batches : FALLBACK_BATCHES
-  const teachers = (batchesData?.teachers && batchesData.teachers.length > 0) ? batchesData.teachers : FALLBACK_TEACHERS
+  const batches = mergeWithMock(batchesData?.batches, FALLBACK_BATCHES, (b) => b.id || b.name, 8)
+  const teachers = mergeWithMock(batchesData?.teachers, FALLBACK_TEACHERS, (t) => t.id || t.email, 6)
   const loading = batchesLoading && !batchesData
 
   const [editing, setEditing] = useState(null)
@@ -184,6 +184,31 @@ const BatchList = () => {
       .map(row => row.students)
       .filter(Boolean)
       .filter((s, index, self) => self.findIndex(t => t.id === s.id) === index)
+
+    // Populate rich demo roster when batch has no enrolled students (or is a sample cohort)
+    if (studentList.length === 0) {
+      const demoPool = FALLBACK_STUDENTS.filter((s) =>
+        s.batch_students?.some((bs) => bs.batches?.id === batch.id || bs.batches?.name === batch.name)
+      )
+      const effectivePool = (demoPool.length >= 4 ? demoPool : FALLBACK_STUDENTS.slice(0, 10)).map((s, idx) => {
+        const totalClasses = 24
+        const present = 22 - (idx % 5)
+        const absent = totalClasses - present
+        const pct = ((present / totalClasses) * 100).toFixed(1)
+        const avg = (94 - idx * 3.1).toFixed(1)
+        const latest = Math.max(62, Math.round(96 - idx * 3.2))
+        return {
+          ...s,
+          analytics: {
+            attendance: { total: totalClasses, present, absent, percent: pct },
+            tests: { total: 8, avg, latest },
+            leaderboard: { rank: idx + 1, percentile: (((10 - idx) / 10) * 100).toFixed(1) },
+          },
+        }
+      })
+      setBatchStudents(effectivePool)
+      return
+    }
 
     const attendanceRecords = attendanceData || []
     const rawResults = resultsData || []

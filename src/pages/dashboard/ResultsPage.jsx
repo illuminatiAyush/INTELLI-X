@@ -10,7 +10,7 @@ import jsPDF from 'jspdf'
 import toast from 'react-hot-toast'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton } from '../../components/ui/Skeletons'
-import { FALLBACK_BATCHES, FALLBACK_TESTS, FALLBACK_STUDENT_RESULTS } from '../../demo/dashboardMockData'
+import { FALLBACK_BATCHES, FALLBACK_TESTS, FALLBACK_STUDENT_RESULTS, mergeWithMock } from '../../demo/dashboardMockData'
 
 const ResultsPage = ({ hideHeader = false }) => {
   const { user, role } = useAuth()
@@ -48,10 +48,10 @@ const ResultsPage = ({ hideHeader = false }) => {
   }, { enabled: !!user })
 
   const fallbackBatches = FALLBACK_BATCHES.map(b => ({ id: b.id, name: b.name }))
-  const batches = (initialData?.batches && initialData.batches.length > 0) ? initialData.batches : fallbackBatches
+  const batches = mergeWithMock(initialData?.batches, fallbackBatches, (b) => b.id || b.name, 8)
   const [tests, setTests] = useState([])
   const effectiveInitialResults = role === 'student'
-    ? ((initialData?.studentResults && initialData.studentResults.length > 0) ? initialData.studentResults : FALLBACK_STUDENT_RESULTS)
+    ? mergeWithMock(initialData?.studentResults, FALLBACK_STUDENT_RESULTS, (r) => r.id || r.tests?.title, 8)
     : []
   const [results, setResults] = useState(effectiveInitialResults)
   const [loading, setLoading] = useState(false)

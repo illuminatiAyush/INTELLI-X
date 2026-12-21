@@ -8,56 +8,21 @@ import {
   AlertCircle,
   Clock,
   Pin,
+  Search,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
-
-const INITIAL_NOTICES = [
-  {
-    id: 'n-1',
-    title: 'Mid-Term Examination Datesheet & Guidelines',
-    batchName: 'All Batches',
-    batchId: 'all',
-    content: 'The mid-term examination series begins next Monday. Hall tickets and seating allocations will be released on Thursday.',
-    urgent: true,
-    pinned: true,
-    author: 'Eskolaria Administration',
-    createdAt: 'Today, 10:30 AM',
-  },
-  {
-    id: 'n-2',
-    title: 'Special Weekend Doubt Clearing Session: Organic Chemistry',
-    batchName: 'Alpha JEE 2026',
-    batchId: 'batch-1',
-    content: 'Dr. Ray will conduct a 3-hour intensive session covering Reaction Mechanisms and Stereochemistry this Saturday from 02:00 PM to 05:00 PM in Lecture Hall A.',
-    urgent: false,
-    pinned: false,
-    author: 'Faculty of Chemistry',
-    createdAt: 'Yesterday, 04:15 PM',
-  },
-  {
-    id: 'n-3',
-    title: 'National Science Olympiad Registration Deadline',
-    batchName: 'Foundation Grade 10',
-    batchId: 'batch-2',
-    content: 'Candidates aiming to appear for the Stage-1 exam must submit their nomination forms by 5:00 PM this Friday.',
-    urgent: false,
-    pinned: false,
-    author: 'Student Affairs',
-    createdAt: '2 days ago',
-  },
-]
+import { FALLBACK_NOTICES, FALLBACK_BATCHES, mergeWithMock } from '../../demo/dashboardMockData'
 
 const NoticesPage = () => {
   const { role, profile } = useAuth()
 
-  const [notices, setNotices] = useState(INITIAL_NOTICES)
-  const [batches, setBatches] = useState([
-    { id: 'batch-1', name: 'Alpha JEE 2026' },
-    { id: 'batch-2', name: 'Foundation Grade 10' },
-  ])
+  const [notices, setNotices] = useState(FALLBACK_NOTICES)
+  const [batches, setBatches] = useState(FALLBACK_BATCHES.map((b) => ({ id: b.id, name: b.name })))
   const [filterBatch, setFilterBatch] = useState('all')
+  const [filterKind, setFilterKind] = useState('all')
+  const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [publishing, setPublishing] = useState(false)
 
@@ -76,21 +41,22 @@ const NoticesPage = () => {
           supabase.from('batches').select('id, name').eq('institute_id', profile.institute_id).order('name'),
           supabase.from('notices').select('*, batches(name)').eq('institute_id', profile.institute_id).order('created_at', { ascending: false }),
         ])
-        if (sbBatches?.length) setBatches(sbBatches)
+        if (sbBatches?.length) {
+          setBatches(mergeWithMock(sbBatches, FALLBACK_BATCHES.map((b) => ({ id: b.id, name: b.name })), (b) => b.name, 8))
+        }
         if (sbNotices?.length) {
-          setNotices(
-            sbNotices.map((n) => ({
-              id: n.id,
-              title: n.title,
-              batchName: n.batches?.name || 'All Batches',
-              batchId: n.batch_id || 'all',
-              content: n.content,
-              urgent: n.is_urgent,
-              pinned: n.is_pinned,
-              author: n.author_name || 'Administration',
-              createdAt: new Date(n.created_at).toLocaleString(),
-            }))
-          )
+          const mapped = sbNotices.map((n) => ({
+            id: n.id,
+            title: n.title,
+            batchName: n.batches?.name || 'All Batches',
+            batchId: n.batch_id || 'all',
+            content: n.content,
+            urgent: n.is_urgent,
+            pinned: n.is_pinned,
+            author: n.author_name || 'Administration',
+            createdAt: new Date(n.created_at).toLocaleString(),
+          }))
+          setNotices(mergeWithMock(mapped, FALLBACK_NOTICES, (item) => item.title, 10))
         }
       } catch {
         // Fallback smoothly if notices table migration has not been run yet on remote DB
@@ -101,10 +67,23 @@ const NoticesPage = () => {
 
   const canPublish = role === 'admin' || role === 'master_admin' || role === 'teacher'
 
-  const filteredNotices =
-    filterBatch === 'all'
-      ? notices
-      : notices.filter((n) => n.batchId === 'all' || n.batchId === filterBatch || n.batchName === filterBatch)
+  const filteredNotices = notices
+    .filter((n) => filterBatch === 'all' || n.batchId === 'all' || n.batchId === filterBatch || n.batchName === filterBatch)
+    .filter((n) => {
+      if (filterKind === 'urgent') return n.urgent
+      if (filterKind === 'pinned') return n.pinned
+      return true
+    })
+    .filter((n) => {
+      if (!search.trim()) return true
+      const q = search.toLowerCase()
+      return (
+        n.title?.toLowerCase().includes(q) ||
+        n.content?.toLowerCase().includes(q) ||
+        n.batchName?.toLowerCase().includes(q) ||
+        n.author?.toLowerCase().includes(q)
+      )
+    })
 
   const handlePublish = async (e) => {
     e.preventDefault()
@@ -201,16 +180,50 @@ const NoticesPage = () => {
         </div>
       </div>
 
+      {/* ── Filter Bar ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {[
+            { id: 'all', label: `All (${notices.length})` },
+            { id: 'urgent', label: `Urgent (${notices.filter((n) => n.urgent).length})` },
+            { id: 'pinned', label: `Pinned (${notices.filter((n) => n.pinned).length})` },
+          ].map((pill) => (
+            <button
+              key={pill.id}
+              onClick={() => setFilterKind(pill.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                filterKind === pill.id
+                  ? 'bg-dashboard-primary text-[var(--dashboard-primary-fg)] border-dashboard-primary'
+                  : 'bg-dashboard-card text-dashboard-text-secondary border-dashboard-border hover:border-[var(--dashboard-border-hover,#94a3b8)]'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-dashboard-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search announcements..."
+            className="dashboard-input pl-9 text-xs"
+          />
+        </div>
+      </div>
+
       {/* ── Notices Feed ── */}
-      <div className="space-y-4 max-w-4xl">
+      <div className="space-y-4 max-w-5xl">
         {filteredNotices.map((n) => (
           <div
             key={n.id}
             className={`p-5 rounded-xl border bg-dashboard-card transition-all ${
               n.urgent
-                ? 'border-amber-500/40 shadow-sm shadow-amber-500/5'
-                : 'border-dashboard-border hover:border-dashboard-border-light'
+                ? 'border-amber-500/45 shadow-sm shadow-amber-500/5'
+                : 'border-dashboard-border hover:border-[var(--dashboard-border-hover,#94a3b8)]'
             }`}
+            style={{ boxShadow: 'var(--dashboard-card-shadow)' }}
           >
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-2 flex-1">
