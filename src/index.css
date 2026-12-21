@@ -217,15 +217,15 @@ html.light body {
   box-shadow: 0 0 0 3px rgba(168,218,220,0.15), 0 0 12px rgba(168,218,220,0.10);
 }
 
-/* ── Fix browser autofill turning inputs gray/yellow ── */
+/* ── Fix browser autofill turning inputs white in dark mode ── */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
-  box-shadow: 0 0 0px 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #111827 !important;
-  background-color: #ffffff !important;
+  -webkit-box-shadow: 0 0 0px 1000px var(--dashboard-card) inset !important;
+  box-shadow: 0 0 0px 1000px var(--dashboard-card) inset !important;
+  -webkit-text-fill-color: var(--dashboard-text) !important;
+  caret-color: var(--dashboard-text);
   transition: background-color 9999s ease-in-out 0s;
 }
 
@@ -236,8 +236,8 @@ input:-webkit-autofill:active {
   justify-content: center;
   gap: 8px;
   padding: 0.75rem 1.5rem;
-  background: var(--btn-bg, var(--accent));
-  color: #1a1a2e;
+  background: var(--dashboard-primary);
+  color: var(--dashboard-primary-fg, #ffffff);
   border: none;
   border-radius: 10px;
   font-size: 0.8125rem;
@@ -541,8 +541,8 @@ input:-webkit-autofill:active {
 .dashboard-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
+  padding: 0.25rem 0.625rem;
+  border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;

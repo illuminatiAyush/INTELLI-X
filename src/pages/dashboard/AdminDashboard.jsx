@@ -443,13 +443,13 @@ const AdminDashboard = () => {
       <Motion.section {...fadeUp(0.05)} className="space-y-3.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="p-1 rounded-md bg-lime-400/15 text-lime-400">
+            <span className="p-1.5 rounded-lg bg-lime-500/15 text-lime-600 dark:text-lime-400">
               <Calendar className="w-4 h-4" />
             </span>
             <h2 className="text-sm font-bold uppercase tracking-wider text-dashboard-text">
               Today's Lectures
             </h2>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-dashboard-border-light text-dashboard-text-secondary font-medium">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-dashboard-border-light text-dashboard-text-secondary font-medium">
               {todaysLectures.length} Scheduled
             </span>
           </div>
@@ -480,18 +480,18 @@ const AdminDashboard = () => {
 
                   {/* Status Badges */}
                   {lec.status === 'Finished' && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-300/60 dark:border-zinc-700/60">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-md bg-dashboard-border-light text-dashboard-text-secondary border border-dashboard-border">
                       <CheckCircle2 className="w-3 h-3 text-emerald-500" /> Finished
                     </span>
                   )}
                   {lec.status === 'In Progress' && (
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                       <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
                       In Progress
                     </span>
                   )}
                   {lec.status === 'Scheduled' && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-200/80 dark:border-sky-500/25">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/25">
                       <Clock className="w-3 h-3" /> Scheduled
                     </span>
                   )}
@@ -524,7 +524,7 @@ const AdminDashboard = () => {
       <Motion.section {...fadeUp(0.1)} className="space-y-3.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="p-1 rounded-md bg-lime-400/15 text-lime-400">
+            <span className="p-1.5 rounded-lg bg-lime-500/15 text-lime-600 dark:text-lime-400">
               <ClipboardCheck className="w-4 h-4" />
             </span>
             <h2 className="text-sm font-bold uppercase tracking-wider text-dashboard-text">
@@ -632,7 +632,7 @@ const AdminDashboard = () => {
 
                 <button
                   onClick={() => navigate('/dashboard/attendance')}
-                  className="px-3 py-1.5 rounded-lg bg-lime-400 hover:bg-lime-300 text-zinc-950 font-bold text-xs shrink-0 transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="dashboard-btn-primary text-xs shrink-0"
                 >
                   <ClipboardCheck className="w-3.5 h-3.5" />
                   <span>Mark Attendance</span>
@@ -669,7 +669,7 @@ const AdminDashboard = () => {
                   >
                     {/* Student Info */}
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-zinc-200 dark:bg-zinc-800 text-dashboard-text font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-dashboard-border-light text-dashboard-text font-bold text-xs flex items-center justify-center shrink-0">
                         {student.name.split(' ').map((n) => n[0]).join('')}
                       </div>
                       <div>
@@ -731,7 +731,7 @@ const AdminDashboard = () => {
         <Motion.section {...fadeUp(0.15)} className="lg:col-span-7 space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="p-1 rounded-md bg-lime-400/15 text-lime-400">
+              <span className="p-1.5 rounded-lg bg-lime-500/15 text-lime-600 dark:text-lime-400">
                 <Activity className="w-4 h-4" />
               </span>
               <h2 className="text-sm font-bold uppercase tracking-wider text-dashboard-text">
@@ -805,7 +805,7 @@ const AdminDashboard = () => {
         <Motion.section {...fadeUp(0.2)} className="lg:col-span-5 space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="p-1 rounded-md bg-lime-400/15 text-lime-400">
+              <span className="p-1.5 rounded-lg bg-lime-500/15 text-lime-600 dark:text-lime-400">
                 <Megaphone className="w-4 h-4" />
               </span>
               <h2 className="text-sm font-bold uppercase tracking-wider text-dashboard-text">

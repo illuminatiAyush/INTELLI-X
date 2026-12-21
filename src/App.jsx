@@ -48,9 +48,9 @@ const JoinRedirect = () => {
     }
   }, [code])
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-white gap-4 px-6 text-center">
-      <div className="w-10 h-10 border-4 border-black/10 border-t-black rounded-full animate-spin" />
-      <p className="text-sm font-medium text-gray-500 animate-pulse tracking-wide">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-dashboard-bg text-dashboard-text gap-4 px-6 text-center">
+      <div className="w-10 h-10 border-4 border-dashboard-border border-t-dashboard-primary rounded-full animate-spin" />
+      <p className="text-sm font-medium text-dashboard-text-secondary animate-pulse tracking-wide">
         Verifying your invitation code...
       </p>
     </div>

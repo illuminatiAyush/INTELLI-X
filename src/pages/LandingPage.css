@@ -1,50 +1,49 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600;700;800&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&display=swap');
 
 /* ═══════════════════════════════════════════════════════════════
-   IntelliX Landing Page — White & Dark Forest Green Palette
-   Preserves existing font system with warm, airy spacing.
+   IntelliX Landing Page — Unified Dashboard White, Black & Lime
    ═══════════════════════════════════════════════════════════════ */
 
 :root {
-  --ascii: 20 83 45;
+  --ascii: 101 163 13;
 }
 :root.dark,
 html.dark {
-  --ascii: 134 239 172;
+  --ascii: 190 242 100;
 }
 
-/* Default / Light Theme — Warm Off-White & Dark Green */
+/* Default / Light Theme — Matches Dashboard Light Tokens */
 .landing-page-root,
 .landing-page-root.light {
-  --wl-bg: #f5f6f2;
-  --wl-surface: #fbfcf9;
-  --wl-surface-2: #edf2eb;
-  --wl-surface-3: #e0eadf;
-  --wl-line: #b8c8bc;
-  --wl-line-strong: #8ea995;
-  --wl-line-light: rgba(20, 83, 45, 0.14);
-  --wl-fg: #0b1c12;
-  --wl-muted: #4b6154;
-  --wl-faint: #758a7d;
-  --wl-accent: #14532d;
-  --wl-accent-2: #166534;
-  --wl-accent-soft: #dcfce7;
-  --wl-cobalt: #1d4ed8;
-  --wl-cobalt-soft: rgba(29, 78, 216, 0.09);
+  --wl-bg: #f8fafc;
+  --wl-surface: #ffffff;
+  --wl-surface-2: #f4f4f5;
+  --wl-surface-3: #e4e4e7;
+  --wl-line: #d4d4d8;
+  --wl-line-strong: #a1a1aa;
+  --wl-line-light: rgba(9, 9, 11, 0.08);
+  --wl-fg: #09090b;
+  --wl-muted: #52525b;
+  --wl-faint: #71717a;
+  --wl-accent: #65a30d;
+  --wl-accent-2: #4d7c0f;
+  --wl-accent-soft: rgba(101, 163, 13, 0.12);
+  --wl-cobalt: #2563eb;
+  --wl-cobalt-soft: rgba(37, 99, 235, 0.1);
 
-  --ascii: 20 83 45;
-  --wm-base: #c7d6ca;
-  --wm-ink: #14532d;
+  --ascii: 101 163 13;
+  --wm-base: #d4d4d8;
+  --wm-ink: #65a30d;
 
-  /* Dark Green Primary Button in Light Mode */
-  --btn-from: #166534;
-  --btn-to: #14532d;
-  --btn-rim: #14532d;
+  /* Crisp Lime Primary Button in Light Mode */
+  --btn-from: #65a30d;
+  --btn-to: #4d7c0f;
+  --btn-rim: #4d7c0f;
   --btn-fg: #ffffff;
 
-  --btn2-from: #fbfcf9;
-  --btn2-to: #eff3ed;
-  --btn2-rim: #9eb7a5;
+  --btn2-from: #ffffff;
+  --btn2-to: #f4f4f5;
+  --btn2-rim: #d4d4d8;
 
   background-color: var(--wl-bg);
   color: var(--wl-fg);
@@ -55,36 +54,36 @@ html.dark {
   transition: background-color 220ms ease, color 220ms ease;
 }
 
-/* Dark Theme Override — Deep Pine Charcoal & Soft Sage */
+/* Dark Theme Override — Matches Dashboard Deep Zinc & Neon Lime */
 .landing-page-root.dark {
-  --wl-bg: #080f0a;
-  --wl-surface: #0f1a13;
-  --wl-surface-2: #16241b;
-  --wl-surface-3: #1f3226;
-  --wl-line: #274130;
-  --wl-line-strong: #375c43;
-  --wl-line-light: rgba(134, 239, 172, 0.12);
-  --wl-fg: #f4f8f5;
-  --wl-muted: #a1b5a7;
-  --wl-faint: #6c8273;
-  --wl-accent: #86efac;
-  --wl-accent-2: #4ade80;
-  --wl-accent-soft: rgba(74, 222, 128, 0.14);
+  --wl-bg: #09090b;
+  --wl-surface: #121215;
+  --wl-surface-2: #18181c;
+  --wl-surface-3: #27272a;
+  --wl-line: #27272a;
+  --wl-line-strong: #3f3f46;
+  --wl-line-light: rgba(255, 255, 255, 0.08);
+  --wl-fg: #fafafa;
+  --wl-muted: #a1a1aa;
+  --wl-faint: #71717a;
+  --wl-accent: #bef264;
+  --wl-accent-2: #a3e635;
+  --wl-accent-soft: rgba(190, 242, 100, 0.14);
   --wl-cobalt: #60a5fa;
   --wl-cobalt-soft: rgba(96, 165, 250, 0.14);
 
-  --ascii: 134 239 172;
-  --wm-base: #1b2d21;
-  --wm-ink: #86efac;
+  --ascii: 190 242 100;
+  --wm-base: #27272a;
+  --wm-ink: #bef264;
 
-  --btn-from: #86efac;
-  --btn-to: #4ade80;
-  --btn-rim: #bbf7d0;
-  --btn-fg: #052e16;
+  --btn-from: #bef264;
+  --btn-to: #a3e635;
+  --btn-rim: #d9f99d;
+  --btn-fg: #09090b;
 
-  --btn2-from: #142219;
-  --btn2-to: #0f1a13;
-  --btn2-rim: #274030;
+  --btn2-from: #18181c;
+  --btn2-to: #121215;
+  --btn2-rim: #27272a;
 
   background-color: var(--wl-bg);
   color: var(--wl-fg);
@@ -215,28 +214,28 @@ html.dark {
   letter-spacing: -0.01em;
   border-color: var(--btn-rim);
   background: linear-gradient(180deg, var(--btn-from) 0%, var(--btn-to) 100%);
-  box-shadow: 0 8px 22px -6px rgba(20, 83, 45, 0.35);
+  box-shadow: 0 8px 20px -6px rgba(101, 163, 13, 0.35);
 }
 
 .landing-page-root.dark .wl-btn-primary {
-  box-shadow: 0 8px 24px -6px rgba(74, 222, 128, 0.38);
+  box-shadow: 0 8px 24px -6px rgba(190, 242, 100, 0.35);
 }
 
 .landing-page-root .wl-btn-secondary {
   color: var(--wl-fg);
   border-color: var(--btn2-rim);
   background: linear-gradient(180deg, var(--btn2-from) 0%, var(--btn2-to) 100%);
-  box-shadow: 0 2px 6px rgba(11, 28, 18, 0.04);
+  box-shadow: 0 2px 6px rgba(9, 9, 11, 0.04);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .landing-page-root .wl-btn-primary:hover {
     transform: translate3d(0, -1.5px, 0);
     filter: brightness(1.06);
-    box-shadow: 0 12px 28px -6px rgba(20, 83, 45, 0.45);
+    box-shadow: 0 12px 26px -6px rgba(101, 163, 13, 0.45);
   }
   .landing-page-root.dark .wl-btn-primary:hover {
-    box-shadow: 0 12px 30px -6px rgba(74, 222, 128, 0.55);
+    box-shadow: 0 12px 30px -6px rgba(190, 242, 100, 0.48);
   }
   .landing-page-root .wl-btn-secondary:hover {
     transform: translate3d(0, -1.5px, 0);

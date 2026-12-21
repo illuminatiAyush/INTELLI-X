@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { Plus, Pencil, Trash2, Search, GraduationCap, Phone, Mail, Calendar, Filter } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
 import { Input } from '../../components/ui/FormField'
-import { getStudents, createStudent, updateStudent, deleteStudent } from '../../services/studentService'
+import { updateStudent } from '../../services/studentService'
 import { useAuth } from '../../context/AuthContext'
 import { useAppQuery, clearAppCache } from '../../hooks/useAppQuery'
 import { supabase } from '../../lib/supabase'
@@ -106,7 +106,7 @@ const StudentsPage = ({ hideHeader = false }) => {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(null) // Track which student is being deleted
   const [search, setSearch] = useState('')
-  const [filterBatch, setFilterBatch] = useState('All Batches')
+  const [filterBatch] = useState('All Batches')
 
   const fetchData = () => {
     console.log('🔍 DEBUGGING: Manual refetch triggered')
@@ -313,19 +313,16 @@ const StudentsPage = ({ hideHeader = false }) => {
 
       {/* Header */}
       {!hideHeader && (
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
-              <GraduationCap size={22} className="text-blue-600" strokeWidth={2} />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-lime-500/15 text-lime-600 dark:text-lime-400 border border-lime-500/25 flex items-center justify-center shrink-0">
+              <GraduationCap size={20} strokeWidth={2} />
             </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-dashboard-text">Students</h1>
-              <p className="text-xs sm:text-sm text-dashboard-text-secondary">Manage enrolled students for your institute</p>
-            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-dashboard-text">Students</h1>
           </div>
           
           {role !== 'student' && (
@@ -337,7 +334,7 @@ const StudentsPage = ({ hideHeader = false }) => {
               Add Student
             </button>
           )}
-        </motion.div>
+        </Motion.div>
       )}
 
       {/* Add Student Button for hidden header mode */}
@@ -354,7 +351,7 @@ const StudentsPage = ({ hideHeader = false }) => {
       )}
 
       {/* Search and Filters */}
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.05 }}
@@ -376,14 +373,11 @@ const StudentsPage = ({ hideHeader = false }) => {
             <Filter size={16} />
             {filterBatch}
           </button>
-          <button className="px-4 py-2 text-sm font-medium text-dashboard-text-secondary bg-dashboard-card border border-dashboard-border rounded-lg hover:bg-dashboard-border-light hover:text-dashboard-text transition-all duration-200">
-            Fee Status
-          </button>
         </div>
-      </motion.div>
+      </Motion.div>
 
       {/* Student Cards Grid */}
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.1 }}
@@ -396,7 +390,7 @@ const StudentsPage = ({ hideHeader = false }) => {
           const joinedDate = new Date(student.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
 
           return (
-            <motion.div
+            <Motion.div
               key={student.id}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -449,10 +443,10 @@ const StudentsPage = ({ hideHeader = false }) => {
                   <button
                     onClick={() => handleDelete(student.id)}
                     disabled={deleting === student.id}
-                    className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium border border-red-200 rounded-lg transition-colors ${
+                    className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium border border-rose-500/30 rounded-lg transition-colors ${
                       deleting === student.id 
-                        ? 'opacity-50 cursor-not-allowed bg-red-50' 
-                        : 'text-red-600 hover:bg-red-50'
+                        ? 'opacity-50 cursor-not-allowed bg-rose-500/10' 
+                        : 'text-rose-600 dark:text-rose-400 hover:bg-rose-500/10'
                     }`}
                   >
                     {deleting === student.id ? (
@@ -463,10 +457,10 @@ const StudentsPage = ({ hideHeader = false }) => {
                   </button>
                 </div>
               )}
-            </motion.div>
+            </Motion.div>
           )
         })}
-      </motion.div>
+      </Motion.div>
 
       {/* Empty State */}
       {filtered.length === 0 && (

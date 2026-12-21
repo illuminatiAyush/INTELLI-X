@@ -213,18 +213,22 @@ export default function Kip3DBuddy({
     const syncThemePalette = () => {
       const dark = isDarkRef.current;
       if (dark) {
-        shellMat.color.setHex(0xecfdf5);
-        greenMat.color.setHex(0x15803d);
-        eyeGlowMat.color.setHex(0xbef264);
-        eyeGlowMat.emissive.setHex(0x86efac);
-        eyeGlowMat.emissiveIntensity = 2.5;
-        rimLight.intensity = 1.9;
+        shellMat.color.setHex(0xfafafa);
+        greenMat.color.setHex(0x18181b);
+        trimMat.color.setHex(0xbef264);
+        eyeGlowMat.color.setHex(0xd9f99d);
+        eyeGlowMat.emissive.setHex(0xbef264);
+        eyeGlowMat.emissiveIntensity = 2.4;
+        rimLight.color.setHex(0xbef264);
+        rimLight.intensity = 1.85;
       } else {
-        shellMat.color.setHex(0xf9fcf9);
-        greenMat.color.setHex(0x14532d);
-        eyeGlowMat.color.setHex(0xa7f3d0);
-        eyeGlowMat.emissive.setHex(0x4ade80);
+        shellMat.color.setHex(0xffffff);
+        greenMat.color.setHex(0x18181b);
+        trimMat.color.setHex(0x65a30d);
+        eyeGlowMat.color.setHex(0xbef264);
+        eyeGlowMat.emissive.setHex(0x84cc16);
         eyeGlowMat.emissiveIntensity = 2.1;
+        rimLight.color.setHex(0x84cc16);
         rimLight.intensity = 1.45;
       }
     };

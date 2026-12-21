@@ -1,9 +1,7 @@
-import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import { BarChart3, Users, ClipboardCheck, TrendingUp, AlertTriangle, Trophy, Target, Bell } from 'lucide-react'
+import { motion as Motion } from 'framer-motion'
+import { BarChart3, Users, ClipboardCheck, TrendingUp, AlertTriangle, Trophy } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { useTheme } from '../../context/ThemeContext'
 import StatsCard from '../../components/ui/StatsCard'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { DashboardSkeleton } from '../../components/ui/Skeletons'
@@ -22,7 +20,6 @@ import Notifications from '../../components/profile/Notifications'
 import Goals from '../../components/profile/Goals'
 
 const AnalyticsPage = () => {
-  const { isDark } = useTheme()
   const { role, profile } = useAuth()
   const { data: analyticsData, loading: analyticsLoading } = useAppQuery('analytics-metrics' + (role === 'student' ? '-student' : ''), async () => {
     if (!profile) return null
@@ -192,7 +189,7 @@ const AnalyticsPage = () => {
       })
 
       const studentScores = {}
-      resultsList.forEach((r, i) => {
+      resultsList.forEach((r) => {
         if (!studentScores[r.student_id]) {
           studentScores[r.student_id] = { 
             totalMarks: 0, 
@@ -279,7 +276,7 @@ const AnalyticsPage = () => {
     })
 
     const studentScores = {}
-    resultsList.forEach((r, i) => {
+    resultsList.forEach((r) => {
       if (!studentScores[r.student_id]) {
         studentScores[r.student_id] = { 
           totalMarks: 0, 
@@ -338,7 +335,6 @@ const AnalyticsPage = () => {
     : FALLBACK_ANALYTICS.overallStats
   
   // Enhanced student data
-  const detailedStats = effectiveData?.detailedStats || FALLBACK_ANALYTICS.detailedStats
   const testScores = (effectiveData?.testScores?.length ? effectiveData.testScores : FALLBACK_ANALYTICS.testScores)
   const subjects = (effectiveData?.subjects?.length ? effectiveData.subjects : FALLBACK_ANALYTICS.subjects)
   const currentGoalStats = effectiveData?.currentGoalStats || { score: 88, rank: 4 }
@@ -349,16 +345,13 @@ const AnalyticsPage = () => {
     return (
       <div className="space-y-8">
         <div>
-          <motion.h1
+          <Motion.h1
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             className="text-2xl sm:text-3xl font-bold text-dashboard-text tracking-tight"
           >
             Performance Analytics
-          </motion.h1>
-          <p className="text-dashboard-text-secondary text-xs sm:text-sm mt-1 font-medium">
-            Comprehensive insights into your academic journey and learning progress
-          </p>
+          </Motion.h1>
         </div>
 
         {/* Overview Stats for Student */}
@@ -378,25 +371,25 @@ const AnalyticsPage = () => {
         </div>
 
         {/* Batch-wise Breakdown for Student */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="rounded-2xl border border-indigo-200/60 dark:border-indigo-900/40 bg-gradient-to-br from-white via-white to-indigo-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-indigo-950/20 p-4 sm:p-6 shadow-xs"
+          className="dashboard-card p-4 sm:p-6"
         >
           <div className="flex items-center gap-2 mb-6">
-            <div className={`p-2 rounded-lg ${isDark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-700'}`}>
+            <div className="p-2 rounded-lg bg-dashboard-border-light text-dashboard-text">
               <Users className="w-5 h-5" />
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-gray-900">Batch Performance Breakdown</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-dashboard-text">Batch Performance Breakdown</h2>
           </div>
           {batchStats.length === 0 ? (
-            <p className="text-gray-600 text-sm py-4 text-center">No batches joined yet</p>
+            <p className="text-dashboard-text-secondary text-sm py-4 text-center">No batches joined yet</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[500px] text-sm">
                 <thead>
-                  <tr className="border-b border-gray-200 text-gray-600">
+                  <tr className="border-b border-dashboard-border text-dashboard-text-secondary">
                     <th className="text-left py-3 px-4 font-semibold uppercase tracking-wider">Batch</th>
                     <th className="text-center py-3 px-4 font-semibold uppercase tracking-wider">Attendance</th>
                     <th className="text-center py-3 px-4 font-semibold uppercase tracking-wider">Avg Score</th>
@@ -405,27 +398,27 @@ const AnalyticsPage = () => {
                 </thead>
                 <tbody>
                   {batchStats.map(batch => (
-                    <tr key={batch.id} className="border-b border-gray-200 hover:bg-gray-50">
-                      <td className="py-3 px-4 font-medium text-gray-900">
+                    <tr key={batch.id} className="border-b border-dashboard-border hover:bg-dashboard-border-light/40">
+                      <td className="py-3 px-4 font-medium text-dashboard-text">
                         <div>
                           <p>{batch.name}</p>
-                          <p className="text-[10px] text-gray-600">{batch.subject || '—'}</p>
+                          <p className="text-[10px] text-dashboard-text-secondary">{batch.subject || '—'}</p>
                         </div>
                       </td>
                       <td className="py-2 px-4 text-center">
-                        <span className={`px-2 py-1 rounded-lg text-xs font-bold ${ parseFloat(batch.attendanceRate) >= 75 ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500' }`}>
+                        <span className={`px-2 py-1 rounded-md text-xs font-bold ${ parseFloat(batch.attendanceRate) >= 75 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400' }`}>
                           {batch.attendanceRate}%
                         </span>
                       </td>
-                      <td className="py-2 px-4 text-center text-gray-900 font-bold">{batch.avgMarks}%</td>
-                      <td className="py-2 px-4 text-center text-gray-600">{batch.testsTaken}</td>
+                      <td className="py-2 px-4 text-center text-dashboard-text font-bold">{batch.avgMarks}%</td>
+                      <td className="py-2 px-4 text-center text-dashboard-text-secondary">{batch.testsTaken}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-        </motion.div>
+        </Motion.div>
 
         {/* Achievements */}
         <Achievements />
@@ -434,34 +427,34 @@ const AnalyticsPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Goals currentStats={currentGoalStats} />
           
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="rounded-2xl border border-emerald-200/60 dark:border-emerald-900/40 bg-gradient-to-br from-white via-white to-emerald-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/20 p-6 shadow-xs"
+            className="dashboard-card p-6"
           >
             <div className="flex items-center gap-2 mb-6">
-              <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-500">
+              <div className="p-2 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                 <Trophy className="w-5 h-5" />
               </div>
-              <h2 className="text-xl font-bold text-gray-900">Recent Test Scores</h2>
+              <h2 className="text-xl font-bold text-dashboard-text">Recent Test Scores</h2>
             </div>
             {recentResults.length === 0 ? (
-              <p className="text-gray-600 text-sm py-4 text-center">No tests taken yet</p>
+              <p className="text-dashboard-text-secondary text-sm py-4 text-center">No tests taken yet</p>
             ) : (
               <div className="space-y-3">
                 {recentResults.map((r, i) => (
-                  <div key={i} className="flex items-center justify-between px-4 py-3 rounded-xl border border-emerald-200/50 dark:border-emerald-900/30 bg-emerald-50/30 dark:bg-emerald-950/20 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all">
+                  <div key={i} className="flex items-center justify-between px-4 py-3 rounded-xl border border-dashboard-border bg-dashboard-border-light/30 hover:border-dashboard-primary/40 transition-all">
                     <div>
-                      <p className="text-sm font-semibold text-gray-900">{r.title}</p>
-                      <p className="text-xs text-gray-600">{r.marks} / {r.total} marks</p>
+                      <p className="text-sm font-semibold text-dashboard-text">{r.title}</p>
+                      <p className="text-xs text-dashboard-text-secondary">{r.marks} / {r.total} marks</p>
                     </div>
                     <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{r.percent}%</span>
                   </div>
                 ))}
               </div>
             )}
-          </motion.div>
+          </Motion.div>
         </div>
 
         {/* Notifications Preferences */}
@@ -475,19 +468,13 @@ const AnalyticsPage = () => {
   return (
     <div className="space-y-8">
       <div>
-        <motion.h1
+        <Motion.h1
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           className="text-2xl sm:text-3xl font-bold text-dashboard-text tracking-tight"
         >
           {role === 'master_admin' ? 'System Analytics' : role === 'teacher' ? 'My Batch Analytics' : 'Institute Analytics'}
-        </motion.h1>
-        <p className="text-dashboard-text-secondary text-xs sm:text-sm mt-1 font-medium">
-          {role === 'teacher' 
-            ? 'Performance analytics for your assigned batches' 
-            : 'Comprehensive performance and engagement metrics'
-          }
-        </p>
+        </Motion.h1>
       </div>
 
       {/* Overview Stats */}
@@ -499,128 +486,126 @@ const AnalyticsPage = () => {
       </div>
 
       {/* Batch Performance */}
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        className="rounded-2xl border border-blue-200/60 dark:border-blue-900/40 bg-gradient-to-br from-white via-white to-blue-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-blue-950/20 p-4 sm:p-6 shadow-xs"
+        className="dashboard-card p-4 sm:p-6"
       >
         <div className="flex items-center gap-2 mb-6">
-          <div className={`p-2 rounded-lg ${isDark ? 'bg-white/10 text-white border border-white/20' : 'bg-slate-100 text-slate-700 border border-slate-200'} shadow-sm`}>
+          <div className="p-2 rounded-lg bg-dashboard-border-light text-dashboard-text border border-dashboard-border">
             <BarChart3 className="w-5 h-5" />
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-gray-900">Batch Performance</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-dashboard-text">Batch Performance</h2>
         </div>
         {batchStats.length === 0 ? (
-          <p className="text-gray-600 text-sm py-4 text-center">No batches found</p>
+          <p className="text-dashboard-text-secondary text-sm py-4 text-center">No batches found</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4 font-semibold text-gray-600">Batch</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-600">Subject</th>
-                  <th className="text-center py-3 px-4 font-semibold text-gray-600">Students</th>
-                  <th className="text-center py-3 px-4 font-semibold text-gray-600">Attendance</th>
-                  <th className="text-center py-3 px-4 font-semibold text-gray-600">Avg Marks</th>
+                <tr className="border-b border-dashboard-border text-dashboard-text-secondary">
+                  <th className="text-left py-3 px-4 font-semibold">Batch</th>
+                  <th className="text-left py-3 px-4 font-semibold">Subject</th>
+                  <th className="text-center py-3 px-4 font-semibold">Students</th>
+                  <th className="text-center py-3 px-4 font-semibold">Attendance</th>
+                  <th className="text-center py-3 px-4 font-semibold">Avg Marks</th>
                 </tr>
               </thead>
               <tbody>
                 {batchStats.map(batch => (
-                  <tr key={batch.id} className="border-b border-gray-200 hover:bg-gray-50 transition-colors">
-                    <td className="py-3 px-4 font-medium text-gray-900">{batch.name}</td>
-                    <td className="py-3 px-4 text-gray-600">{batch.subject || '—'}</td>
-                    <td className="py-3 px-4 text-center text-gray-900 font-semibold">{batch.studentCount}</td>
+                  <tr key={batch.id} className="border-b border-dashboard-border hover:bg-dashboard-border-light/40 transition-colors">
+                    <td className="py-3 px-4 font-medium text-dashboard-text">{batch.name}</td>
+                    <td className="py-3 px-4 text-dashboard-text-secondary">{batch.subject || '—'}</td>
+                    <td className="py-3 px-4 text-center text-dashboard-text font-semibold">{batch.studentCount}</td>
                     <td className="py-3 px-4 text-center">
-                      <span className={`px-2 py-1 rounded-lg text-xs font-semibold ${ parseFloat(batch.attendanceRate) >= 80 ? 'bg-green-500/10 text-green-500'
+                      <span className={`px-2 py-1 rounded-md text-xs font-semibold ${ parseFloat(batch.attendanceRate) >= 80 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                           : parseFloat(batch.attendanceRate) >= 60
-                            ? 'bg-amber-500/10 text-amber-500'
-                            : 'bg-red-500/10 text-red-500'
+                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                            : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                       }`}>
                         {batch.attendanceRate}%
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-center text-gray-900 font-semibold">{batch.avgMarks}</td>
+                    <td className="py-3 px-4 text-center text-dashboard-text font-semibold">{batch.avgMarks}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </motion.div>
+      </Motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top Students */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ delay: 0.1 }}
-          className="rounded-2xl border border-emerald-200/60 dark:border-emerald-900/40 bg-gradient-to-br from-white via-white to-emerald-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/20 p-6 shadow-xs"
+          className="dashboard-card p-6"
         >
           <div className="flex items-center gap-2 mb-6">
-            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500">
+            <div className="p-2 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
               <Trophy className="w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-gray-900">Top Performers</h2>
+            <h2 className="text-xl font-bold text-dashboard-text">Top Performers</h2>
           </div>
           {topStudents.length === 0 ? (
-            <p className="text-gray-600 text-sm py-4 text-center">No results data yet</p>
+            <p className="text-dashboard-text-secondary text-sm py-4 text-center">No results data yet</p>
           ) : (
             <div className="space-y-3">
               {topStudents.map((s, i) => (
-                <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-gray-200 bg-gray-50">
+                <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-dashboard-border bg-dashboard-border-light/40">
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-colors ${ 
-                      i === 0 ? 'bg-white text-black' :
-                      i === 1 ? 'bg-white/40 text-white' :
-                      i === 2 ? 'bg-white/20 text-white' :
-                      'bg-gray-200 text-gray-700'
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${
+                      i === 0 ? 'bg-lime-500 text-white dark:bg-lime-400 dark:text-zinc-950' :
+                      'bg-dashboard-border-light text-dashboard-text'
                     }`}>
                       #{i + 1}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-gray-900">{s.name}</p>
-                      <p className="text-xs text-gray-600">{s.testsAttempted} tests</p>
+                      <p className="text-sm font-semibold text-dashboard-text">{s.name}</p>
+                      <p className="text-xs text-dashboard-text-secondary">{s.testsAttempted} tests</p>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-green-500">{s.percentage}%</span>
+                  <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{s.percentage}%</span>
                 </div>
               ))}
             </div>
           )}
-        </motion.div>
+        </Motion.div>
 
         {/* Weak Students */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ delay: 0.2 }}
-          className="rounded-2xl border border-rose-200/60 dark:border-rose-900/40 bg-gradient-to-br from-white via-white to-rose-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-rose-950/20 p-6 shadow-xs"
+          className="dashboard-card p-6"
         >
           <div className="flex items-center gap-2 mb-6">
-            <div className="p-2 rounded-lg bg-red-500/10 text-red-500">
+            <div className="p-2 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-gray-900">Needs Attention</h2>
+            <h2 className="text-xl font-bold text-dashboard-text">Needs Attention</h2>
           </div>
           {weakStudents.length === 0 ? (
-            <p className="text-gray-600 text-sm py-4 text-center">No weak students detected 🎉</p>
+            <p className="text-dashboard-text-secondary text-sm py-4 text-center">No flagged students</p>
           ) : (
             <div className="space-y-3">
               {weakStudents.map(s => (
-                <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-red-500/10 bg-red-500/5">
+                <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-rose-500/20 bg-rose-500/5">
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">{s.name}</p>
-                    <p className="text-xs text-gray-600">{s.testsAttempted} tests attempted</p>
+                    <p className="text-sm font-semibold text-dashboard-text">{s.name}</p>
+                    <p className="text-xs text-dashboard-text-secondary">{s.testsAttempted} tests attempted</p>
                   </div>
-                  <span className="text-sm font-bold text-red-500">{s.percentage}%</span>
+                  <span className="text-sm font-bold text-rose-600 dark:text-rose-400">{s.percentage}%</span>
                 </div>
               ))}
             </div>
           )}
-        </motion.div>
+        </Motion.div>
       </div>
     </div>
   )

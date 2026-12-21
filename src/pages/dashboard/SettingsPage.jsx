@@ -107,11 +107,6 @@ const SettingsPage = () => {
         <h1 className="text-2xl font-semibold text-dashboard-text">
           {isMaster ? 'Platform Settings' : isStudent ? 'Account Settings' : 'Settings'}
         </h1>
-        <p className="text-sm text-dashboard-text-secondary mt-1">
-          {isMaster ? 'Manage global platform configurations' : 
-           isStudent ? 'Manage your personal account information' :
-           'Manage your institute details'}
-        </p>
       </div>
 
       {/* Student Settings */}

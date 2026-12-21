@@ -1,18 +1,15 @@
 import { useState, useEffect, useRef } from 'react'
-import { motion } from 'framer-motion'
 import { Upload, FileText, Trash2, Download, Search } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Select } from '../../components/ui/FormField'
 import { getMaterials, uploadMaterial, deleteMaterial } from '../../services/materialService'
 import { useAuth } from '../../context/AuthContext'
-import { useTheme } from '../../context/ThemeContext'
 import { supabase } from '../../lib/supabase'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { CardSkeleton } from '../../components/ui/Skeletons'
 
 const MaterialsPage = () => {
   const { user, role } = useAuth()
-  const { isDark } = useTheme()
   const { data: initialData, loading: initialLoading, refetch: refetchInitial } = useAppQuery(`materials-init-${role}-${user?.id}`, async () => {
     if (!user) return { batches: [], materials: [] }
     
@@ -127,9 +124,6 @@ const MaterialsPage = () => {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-semibold text-dashboard-text">Resources</h1>
-        <p className="text-sm text-dashboard-text-secondary mt-1">
-          {canUpload ? 'Upload and manage study resources for your batches' : 'Access your shared study materials and resources'}
-        </p>
       </div>
 
       {/* Upload Section */}

@@ -209,16 +209,16 @@ const StudentAttendanceView = ({ user, profile }) => {
                     <>
                       <div className="flex items-center gap-3 mb-4 flex-wrap">
                         <span className="text-xs font-semibold text-dashboard-text-secondary uppercase tracking-wider">Summary</span>
-                        <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-xs font-bold">
+                        <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
                           Present: {records.filter(r => r.status === 'present').length}
                         </span>
-                        <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-500 text-xs font-bold">
+                        <span className="px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold">
                           Late: {records.filter(r => r.status === 'late').length}
                         </span>
-                        <span className="px-3 py-1 rounded-full bg-rose-500/10 text-rose-500 text-xs font-bold">
+                        <span className="px-2.5 py-1 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold">
                           Absent: {records.filter(r => r.status === 'absent').length}
                         </span>
-                        <span className="px-3 py-1 rounded-full bg-dashboard-border-light text-dashboard-text text-xs font-bold">
+                        <span className="px-2.5 py-1 rounded-md bg-dashboard-border-light text-dashboard-text text-xs font-bold">
                           Total: {records.length}
                         </span>
                       </div>
@@ -243,7 +243,7 @@ const StudentAttendanceView = ({ user, profile }) => {
                                 })}
                               </span>
                             </div>
-                            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold ${
                               rec.status === 'present'
                                 ? 'bg-emerald-500/15 text-emerald-500'
                                 : rec.status === 'late'
@@ -561,7 +561,7 @@ const AdminAttendanceView = ({ user, role }) => {
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
                       st === 'present' ? 'bg-emerald-500/20 text-emerald-500'
                         : st === 'late' ? 'bg-amber-500/20 text-amber-500'
                         : 'bg-rose-500/20 text-rose-500'
@@ -684,24 +684,17 @@ const AttendancePage = ({ hideHeader = false }) => {
   return (
     <div className="space-y-8">
       {!hideHeader && (
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-lime-400/15 flex items-center justify-center text-lime-600 dark:text-lime-400 border border-lime-400/25">
-            <ClipboardCheck className="w-6 h-6" />
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-lime-500/15 flex items-center justify-center text-lime-600 dark:text-lime-400 border border-lime-500/25">
+            <ClipboardCheck className="w-5 h-5" />
           </div>
-          <div>
-            <Motion.h1
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="text-3xl font-bold text-dashboard-text tracking-tight"
-            >
-              Attendance
-            </Motion.h1>
-            <p className="text-dashboard-text-secondary text-sm mt-1 font-medium">
-              {role === 'student'
-                ? 'Your personal attendance ledger and downloadable report'
-                : 'Lecture-based roll-call (Present / Late / Absent) with traceable edits'}
-            </p>
-          </div>
+          <Motion.h1
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="text-2xl sm:text-3xl font-bold text-dashboard-text tracking-tight"
+          >
+            Attendance
+          </Motion.h1>
         </div>
       )}
 

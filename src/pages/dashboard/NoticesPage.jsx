@@ -167,17 +167,14 @@ const NoticesPage = () => {
       {/* ── Page Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dashboard-border pb-5">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 rounded-lg bg-lime-400/15 text-lime-600 dark:text-lime-400">
+          <div className="flex items-center gap-2">
+            <span className="p-1.5 rounded-lg bg-lime-500/15 text-lime-600 dark:text-lime-400">
               <Megaphone className="w-4 h-4" />
             </span>
             <h1 className="text-2xl font-bold tracking-tight text-dashboard-text">
               Notices & Bulletins
             </h1>
           </div>
-          <p className="text-xs text-dashboard-text-secondary">
-            Official announcements, examination schedules, and cohort broadcasts.
-          </p>
         </div>
 
         <div className="flex items-center gap-3">

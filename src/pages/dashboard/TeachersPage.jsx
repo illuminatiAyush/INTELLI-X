@@ -1,17 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { Plus, Search, Pencil, Trash2, Mail, BookOpen, Phone, Users, UserCheck } from 'lucide-react'
-import { motion } from 'framer-motion'
-import { useTheme } from '../../context/ThemeContext'
+import { Plus, Search, Pencil, Trash2, Mail, BookOpen, Phone, UserCheck } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton } from '../../components/ui/Skeletons'
 import { FALLBACK_TEACHERS } from '../../demo/dashboardMockData'
 
 const TeachersPage = ({ hideHeader = false }) => {
-  const { isDark } = useTheme()
-  const { user, profile } = useAuth()
+  const { profile } = useAuth()
   const { data: teachersData, loading: teachersLoading, refetch: refetchTeachers } = useAppQuery('teachers-list', async () => {
     // RLS will automatically restrict this to the admin's institute_id
     const { data, error } = await supabase
@@ -143,10 +140,10 @@ const TeachersPage = ({ hideHeader = false }) => {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-24 bg-white rounded-xl border border-gray-200 animate-pulse" />
+        <div className="h-24 bg-dashboard-card rounded-xl border border-dashboard-border animate-pulse" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="h-48 bg-white rounded-xl border border-gray-200 animate-pulse" />
+            <div key={i} className="h-48 bg-dashboard-card rounded-xl border border-dashboard-border animate-pulse" />
           ))}
         </div>
       </div>
@@ -156,24 +153,33 @@ const TeachersPage = ({ hideHeader = false }) => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Teachers</h1>
-          <p className="text-sm text-gray-600 mt-1">Manage teaching staff and their details</p>
+      {!hideHeader ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <h1 className="text-2xl font-semibold text-dashboard-text">Teachers</h1>
+          <button
+            onClick={handleOpenAdd}
+            className="dashboard-btn-primary flex items-center justify-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Add Teacher
+          </button>
         </div>
-        <button
-          onClick={handleOpenAdd}
-          className="dashboard-btn-primary flex items-center justify-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          Add Teacher
-        </button>
-      </div>
+      ) : (
+        <div className="flex justify-end">
+          <button
+            onClick={handleOpenAdd}
+            className="dashboard-btn-primary flex items-center justify-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Add Teacher
+          </button>
+        </div>
+      )}
 
       {/* Search Bar */}
       <div className="dashboard-card p-4">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-dashboard-text-muted w-5 h-5" />
           <input
             type="text"
             placeholder="Search teachers by name or subject..."
@@ -187,52 +193,51 @@ const TeachersPage = ({ hideHeader = false }) => {
       {/* Teachers Grid */}
       {filteredTeachers.length === 0 ? (
         <div className="dashboard-card p-12 text-center">
-          <UserCheck className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500">No teachers found</p>
-          <p className="text-sm text-gray-400 mt-1">Click 'Add Teacher' to create one</p>
+          <UserCheck className="w-12 h-12 text-dashboard-text-muted mx-auto mb-3 opacity-50" />
+          <p className="text-dashboard-text-secondary">No teachers found</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filteredTeachers.map((teacher) => (
             <div key={teacher.id} className="user-card group">
               <div className="flex items-start justify-between mb-3">
-                <div className={`w-12 h-12 rounded-full ${getAvatarColor(teacher.name)} flex items-center justify-center text-white font-semibold text-lg`}>
+                <div className={`w-12 h-12 rounded-xl ${getAvatarColor(teacher.name)} flex items-center justify-center text-white font-semibold text-lg`}>
                   {teacher.name.charAt(0).toUpperCase()}
                 </div>
                 <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={() => handleOpenEdit(teacher)}
-                    className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+                    className="p-1.5 hover:bg-dashboard-border-light rounded-lg transition-colors"
                     title="Edit teacher"
                   >
-                    <Pencil className="w-4 h-4 text-gray-600" />
+                    <Pencil className="w-4 h-4 text-dashboard-text-secondary" />
                   </button>
                   <button
                     onClick={() => handleDelete(teacher.id)}
-                    className="p-1.5 hover:bg-red-50 rounded-lg transition-colors"
+                    className="p-1.5 hover:bg-rose-500/10 rounded-lg transition-colors"
                     title="Delete teacher"
                   >
-                    <Trash2 className="w-4 h-4 text-red-500" />
+                    <Trash2 className="w-4 h-4 text-rose-500" />
                   </button>
                 </div>
               </div>
 
-              <h3 className="font-semibold text-gray-900 mb-1">{teacher.name}</h3>
+              <h3 className="font-semibold text-dashboard-text mb-1">{teacher.name}</h3>
               
-              <div className="flex items-center gap-2 text-sm text-gray-600 mb-3">
+              <div className="flex items-center gap-2 text-sm text-dashboard-text-secondary mb-3">
                 <BookOpen className="w-4 h-4" />
                 <span>{teacher.subject || 'No subject'}</span>
               </div>
 
-              <div className="space-y-2 pt-3 border-t border-gray-100">
+              <div className="space-y-2 pt-3 border-t border-dashboard-border">
                 {teacher.email && (
-                  <div className="flex items-center gap-2 text-xs text-gray-500">
+                  <div className="flex items-center gap-2 text-xs text-dashboard-text-muted">
                     <Mail className="w-3.5 h-3.5" />
                     <span className="truncate">{teacher.email}</span>
                   </div>
                 )}
                 {teacher.phone && (
-                  <div className="flex items-center gap-2 text-xs text-gray-500">
+                  <div className="flex items-center gap-2 text-xs text-dashboard-text-muted">
                     <Phone className="w-3.5 h-3.5" />
                     <span>{teacher.phone}</span>
                   </div>
@@ -246,12 +251,12 @@ const TeachersPage = ({ hideHeader = false }) => {
       {showModal && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 w-screen h-screen bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="dashboard-card w-full max-w-md relative z-50">
-            <h2 className="text-xl font-semibold mb-6 text-gray-900">
+            <h2 className="text-xl font-semibold mb-6 text-dashboard-text">
               {editingTeacher ? 'Edit Teacher' : 'Add New Teacher'}
             </h2>
             <form onSubmit={handleSubmit} className="space-y-4 max-h-[85vh] overflow-y-auto pr-2">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
                   Full Name
                 </label>
                 <input
@@ -265,7 +270,7 @@ const TeachersPage = ({ hideHeader = false }) => {
               
               {editingTeacher && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
                     Email / Gmail
                   </label>
                   <input
@@ -281,7 +286,7 @@ const TeachersPage = ({ hideHeader = false }) => {
               {!editingTeacher && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
                       Email Address *
                     </label>
                     <input
@@ -293,7 +298,7 @@ const TeachersPage = ({ hideHeader = false }) => {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
                       Password *
                     </label>
                     <input
@@ -309,7 +314,7 @@ const TeachersPage = ({ hideHeader = false }) => {
               )}
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
                   Subject Expertise
                 </label>
                 <input
@@ -323,7 +328,7 @@ const TeachersPage = ({ hideHeader = false }) => {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
                   Phone Number
                 </label>
                 <input
@@ -335,12 +340,12 @@ const TeachersPage = ({ hideHeader = false }) => {
                 />
               </div>
               
-              <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+              <div className="flex justify-end gap-3 pt-4 border-t border-dashboard-border">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
                   disabled={submitting}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-900 font-medium transition"
+                  className="px-4 py-2 text-dashboard-text-secondary hover:text-dashboard-text font-medium transition"
                 >
                   Cancel
                 </button>
@@ -350,7 +355,7 @@ const TeachersPage = ({ hideHeader = false }) => {
                   className="dashboard-btn-primary flex items-center gap-2"
                 >
                   {submitting && (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                   )}
                   {submitting ? 'Saving...' : editingTeacher ? 'Update' : 'Save'}
                 </button>

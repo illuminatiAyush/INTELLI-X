@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { Plus, Pencil, Trash2, Users, Search, Copy, Link as LinkIcon, CheckCircle, AlertCircle, Play, Trophy, BarChart3, TrendingUp, ChevronLeft, PlusCircle, Layers, ClipboardCheck, Archive, RotateCcw, FileDown } from 'lucide-react'
 import { downloadStudentPdfReport } from '../../utils/studentPdfReport'
 import Modal from '../../components/ui/Modal'
 import StatsCard from '../../components/ui/StatsCard'
 import { Input, Select } from '../../components/ui/FormField'
-import { getBatches, createBatch, updateBatch, deleteBatch } from '../../services/batchService'
-import { createStudent } from '../../services/studentService'
+import { createBatch, updateBatch, deleteBatch } from '../../services/batchService'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useAppQuery } from '../../hooks/useAppQuery'
@@ -308,7 +307,7 @@ const BatchList = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filtered.map((batch, index) => (
+          {filtered.map((batch) => (
             <div
               key={batch.id}
               onClick={() => handleRowClick(batch)}
@@ -346,7 +345,7 @@ const BatchList = () => {
               {/* Bottom: Teacher & CTA */}
               <div className="pt-4 border-t border-dashboard-border flex items-center justify-between">
                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-dashboard-border-light flex items-center justify-center text-xs font-semibold text-dashboard-text flex-shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-dashboard-border-light flex items-center justify-center text-xs font-semibold text-dashboard-text flex-shrink-0">
                     {batch.teachers?.name?.charAt(0) || 'T'}
                   </div>
                   <span className="text-sm font-medium text-dashboard-text-secondary truncate">
@@ -379,7 +378,7 @@ const BatchList = () => {
                   )}
                   <button 
                     onClick={(e) => { e.stopPropagation(); handleRowClick(batch); }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-lime-400 text-zinc-950 hover:bg-lime-300 transition-colors flex items-center gap-1"
+                    className="dashboard-btn-primary !px-3 !py-1.5 text-xs flex items-center gap-1"
                   >
                     View <Users className="w-3.5 h-3.5" />
                   </button>
@@ -396,10 +395,10 @@ const BatchList = () => {
           <div className="space-y-6">
             
             {/* Batch Info Header */}
-            <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl bg-white border border-gray-200">
+            <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl bg-dashboard-bg border border-dashboard-border">
               <div className="flex-1 space-y-1">
-                <h3 className="text-xl font-bold text-gray-900">{expandedBatch.name}</h3>
-                <p className="text-sm text-gray-600">Teacher: {expandedBatch.teachers?.name || 'Not assigned'}</p>
+                <h3 className="text-xl font-bold text-dashboard-text">{expandedBatch.name}</h3>
+                <p className="text-sm text-dashboard-text-secondary">Teacher: {expandedBatch.teachers?.name || 'Not assigned'}</p>
               </div>
               
               {/* Quick Actions for Join Links */}
@@ -407,7 +406,7 @@ const BatchList = () => {
                  {expandedBatch.join_code && (
                   <button
                     onClick={() => { navigator.clipboard.writeText(expandedBatch.join_code); toast.success('Code Copied!') }}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-100 border-gray-200 text-gray-900 hover:bg-gray-200 text-xs font-bold font-mono transition-colors w-full justify-center"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-dashboard-card border border-dashboard-border text-dashboard-text hover:bg-dashboard-border-light text-xs font-bold font-mono transition-colors w-full justify-center"
                     title="Copy Join Code"
                   >
                     <Copy className="w-3.5 h-3.5" /> {expandedBatch.join_code}
@@ -416,7 +415,7 @@ const BatchList = () => {
                  {expandedBatch.join_link && (
                   <button
                     onClick={() => { navigator.clipboard.writeText(expandedBatch.join_link); toast.success('Link Copied!') }}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-100 border-gray-200 text-gray-900 hover:bg-gray-200 text-xs font-bold transition-colors w-full justify-center whitespace-nowrap"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-dashboard-card border border-dashboard-border text-dashboard-text hover:bg-dashboard-border-light text-xs font-bold transition-colors w-full justify-center whitespace-nowrap"
                     title="Copy Invite Link"
                   >
                     <LinkIcon className="w-3.5 h-3.5" /> Copy Link
@@ -427,7 +426,7 @@ const BatchList = () => {
 
             {/* Students List or Drilldown */}
             {selectedStudent ? (
-              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
+              <Motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
                 <div className="flex items-center justify-between gap-3 mb-6">
                   <div className="flex items-center gap-3">
                     <button onClick={() => setSelectedStudent(null)} className="p-2 sm:p-2.5 rounded-xl bg-dashboard-border-light hover:bg-dashboard-border text-dashboard-text-secondary hover:text-dashboard-text transition-colors border border-dashboard-border active:scale-95">
@@ -476,50 +475,50 @@ const BatchList = () => {
                 </div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-                  <div className="bg-gray-50 p-5 rounded-2xl border border-gray-200">
-                    <p className="text-[10px] sm:text-xs text-gray-600 font-bold uppercase tracking-widest mb-3">Attendance details</p>
-                    <div className="flex justify-between items-center text-sm py-1.5 border-b border-gray-200">
-                      <span className="text-gray-600 font-medium">Total Classes</span>
-                      <span className="font-bold text-gray-900">{selectedStudent?.analytics?.attendance?.total || 0}</span>
+                  <div className="bg-dashboard-bg p-5 rounded-2xl border border-dashboard-border">
+                    <p className="text-[10px] sm:text-xs text-dashboard-text-secondary font-bold uppercase tracking-widest mb-3">Attendance details</p>
+                    <div className="flex justify-between items-center text-sm py-1.5 border-b border-dashboard-border">
+                      <span className="text-dashboard-text-secondary font-medium">Total Classes</span>
+                      <span className="font-bold text-dashboard-text">{selectedStudent?.analytics?.attendance?.total || 0}</span>
                     </div>
-                    <div className="flex justify-between items-center text-sm py-1.5 border-b border-gray-200">
-                      <span className="text-gray-600 font-medium">Present</span>
-                      <span className="font-bold text-green-500">{selectedStudent?.analytics?.attendance?.present || 0}</span>
+                    <div className="flex justify-between items-center text-sm py-1.5 border-b border-dashboard-border">
+                      <span className="text-dashboard-text-secondary font-medium">Present</span>
+                      <span className="font-bold text-emerald-500">{selectedStudent?.analytics?.attendance?.present || 0}</span>
                     </div>
                     <div className="flex justify-between items-center text-sm py-1.5">
-                      <span className="text-gray-600 font-medium">Absent</span>
-                      <span className="font-bold text-red-500">{selectedStudent?.analytics?.attendance?.absent || 0}</span>
+                      <span className="text-dashboard-text-secondary font-medium">Absent</span>
+                      <span className="font-bold text-rose-500">{selectedStudent?.analytics?.attendance?.absent || 0}</span>
                     </div>
                   </div>
                   
-                  <div className="bg-gray-50 p-5 rounded-2xl border border-gray-200">
-                    <p className="text-[10px] sm:text-xs text-gray-600 font-bold uppercase tracking-widest mb-3">Performance details</p>
-                    <div className="flex justify-between items-center text-sm py-1.5 border-b border-gray-200">
-                      <span className="text-gray-600 font-medium">Latest Score</span>
-                      <span className="font-bold text-gray-900">{selectedStudent?.analytics?.tests?.latest || '-'}</span>
+                  <div className="bg-dashboard-bg p-5 rounded-2xl border border-dashboard-border">
+                    <p className="text-[10px] sm:text-xs text-dashboard-text-secondary font-bold uppercase tracking-widest mb-3">Performance details</p>
+                    <div className="flex justify-between items-center text-sm py-1.5 border-b border-dashboard-border">
+                      <span className="text-dashboard-text-secondary font-medium">Latest Score</span>
+                      <span className="font-bold text-dashboard-text">{selectedStudent?.analytics?.tests?.latest || '-'}</span>
                     </div>
-                    <div className="flex justify-between items-center text-sm py-1.5 border-b border-gray-200">
-                      <span className="text-gray-600 font-medium">Percentile (Batch)</span>
-                      <span className="font-bold text-blue-400">{selectedStudent?.analytics?.leaderboard?.percentile === '-' ? '-' : `${selectedStudent?.analytics?.leaderboard?.percentile}%`}</span>
+                    <div className="flex justify-between items-center text-sm py-1.5 border-b border-dashboard-border">
+                      <span className="text-dashboard-text-secondary font-medium">Percentile (Batch)</span>
+                      <span className="font-bold text-sky-500">{selectedStudent?.analytics?.leaderboard?.percentile === '-' ? '-' : `${selectedStudent?.analytics?.leaderboard?.percentile}%`}</span>
                     </div>
                     <div className="flex justify-between items-center text-sm py-1.5">
-                      <span className="text-gray-600 font-medium">Active Status</span>
-                      <span className="font-bold text-green-500">Enrolled</span>
+                      <span className="text-dashboard-text-secondary font-medium">Active Status</span>
+                      <span className="font-bold text-emerald-500">Enrolled</span>
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </Motion.div>
             ) : (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <Motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-white" />
-                    <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wider">Enrolled Students ({batchStudents.length})</h4>
+                    <Users className="w-4 h-4 text-dashboard-text" />
+                    <h4 className="text-sm font-semibold text-dashboard-text uppercase tracking-wider">Enrolled Students ({batchStudents.length})</h4>
                   </div>
                   {role === 'admin' && (
                      <button
                       onClick={() => { setStudentsModalOpen(false); handleDelete(expandedBatch.id); }}
-                      className="flex items-center gap-1.5 text-xs font-medium text-red-400 hover:text-red-300 transition-colors"
+                      className="flex items-center gap-1.5 text-xs font-medium text-rose-500 hover:text-rose-400 transition-colors"
                      >
                        <Trash2 className="w-3.5 h-3.5" /> Delete Batch
                      </button>
@@ -528,9 +527,8 @@ const BatchList = () => {
                 
                 <div className="p-1 max-h-[40vh] overflow-y-auto space-y-2 pr-2 custom-scrollbar">
                   {batchStudents.length === 0 ? (
-                    <div className="p-8 text-center border-2 border-dashed border-gray-200 rounded-xl">
-                      <p className="text-gray-600 text-sm">No students currently enrolled.</p>
-                      <p className="text-gray-600 text-xs mt-1">Share the invite link to add students.</p>
+                    <div className="p-8 text-center border-2 border-dashed border-dashboard-border rounded-xl">
+                      <p className="text-dashboard-text-secondary text-sm">No students currently enrolled.</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -538,24 +536,24 @@ const BatchList = () => {
                         <div 
                           key={s.id} 
                           onClick={() => setSelectedStudent(s)}
-                          className="flex flex-col px-4 py-3 rounded-xl bg-white/5 hover:bg-gray-100 transition-colors border border-gray-200 cursor-pointer hover:border-white/20 group relative overflow-hidden"
+                          className="flex flex-col px-4 py-3 rounded-xl bg-dashboard-bg hover:bg-dashboard-border-light/60 transition-colors border border-dashboard-border cursor-pointer group relative overflow-hidden"
                         >
                           <div className="flex items-center justify-between z-10">
-                            <span className="text-sm font-medium text-gray-900 group-hover:text-white transition-colors">{s.full_name || s.name || "Unknown"}</span>
-                            <ChevronLeft className="w-4 h-4 opacity-0 group-hover:opacity-100 rotate-180 text-gray-600 transition-all transform group-hover:translate-x-1" />
+                            <span className="text-sm font-medium text-dashboard-text">{s.full_name || s.name || "Unknown"}</span>
+                            <ChevronLeft className="w-4 h-4 opacity-0 group-hover:opacity-100 rotate-180 text-dashboard-text-muted transition-all transform group-hover:translate-x-1" />
                           </div>
-                          <span className="text-xs text-gray-600 truncate z-10">{s.email}</span>
+                          <span className="text-xs text-dashboard-text-secondary truncate z-10">{s.email}</span>
                           
                           {/* Quick indicators */}
-                          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-200/50 z-10">
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${parseFloat(s.analytics?.attendance?.percent) >= 75 ? 'text-green-500 bg-green-500/10' : 'text-amber-500 bg-amber-500/10'}`}>
+                          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-dashboard-border z-10">
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${parseFloat(s.analytics?.attendance?.percent) >= 75 ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' : 'text-amber-600 dark:text-amber-400 bg-amber-500/10'}`}>
                               {s.analytics?.attendance?.percent || 0}% Att.
                             </span>
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white bg-white/10">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-dashboard-text bg-dashboard-border-light">
                               {s.analytics?.tests?.total || 0} Tests
                             </span>
                             {s.analytics?.leaderboard?.rank !== '-' && (
-                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white bg-white/10 ml-auto">
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-dashboard-text bg-dashboard-border-light ml-auto">
                                 Rank #{s.analytics?.leaderboard?.rank}
                               </span>
                             )}
@@ -565,7 +563,7 @@ const BatchList = () => {
                     </div>
                   )}
                 </div>
-              </motion.div>
+              </Motion.div>
             )}
           </div>
         )}
@@ -575,7 +573,7 @@ const BatchList = () => {
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Batch' : 'Create Batch'}>
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
               Batch Name
             </label>
             <input
@@ -586,7 +584,7 @@ const BatchList = () => {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
               Subject
             </label>
             <input
@@ -597,7 +595,7 @@ const BatchList = () => {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
               Assign Teacher
             </label>
             <select
@@ -616,7 +614,7 @@ const BatchList = () => {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
                 Invite Expiry (Days)
               </label>
               <input
@@ -628,7 +626,7 @@ const BatchList = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="block text-sm font-medium text-dashboard-text-secondary mb-1.5">
                 Max Usages
               </label>
               <input
@@ -640,10 +638,10 @@ const BatchList = () => {
               />
             </div>
           </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+          <div className="flex justify-end gap-3 pt-4 border-t border-dashboard-border">
             <button
               onClick={() => setModalOpen(false)}
-              className="px-4 py-2 text-gray-600 hover:text-gray-900 font-medium transition"
+              className="px-4 py-2 text-dashboard-text-secondary hover:text-dashboard-text font-medium transition"
             >
               Cancel
             </button>
@@ -742,7 +740,7 @@ const StudentsPageAddButton = ({ onStudentAdded }) => {
     <>
       <button
         onClick={() => setModalOpen(true)}
-        className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
+        className="dashboard-btn-primary text-sm"
       >
         <Plus size={18} />
         Add Student
@@ -787,14 +785,14 @@ const StudentsPageAddButton = ({ onStudentAdded }) => {
           <div className="flex gap-3 pt-4">
             <button
               onClick={() => setModalOpen(false)}
-              className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+              className="flex-1 px-4 py-2 text-sm font-medium text-dashboard-text-secondary bg-dashboard-card border border-dashboard-border rounded-lg hover:bg-dashboard-border-light transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm disabled:opacity-50"
+              className="flex-1 dashboard-btn-primary text-sm"
             >
               {saving ? 'Adding...' : 'Add Student'}
             </button>
@@ -877,7 +875,7 @@ const TeachersPageAddButton = ({ onTeacherAdded }) => {
     <>
       <button
         onClick={() => setModalOpen(true)}
-        className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
+        className="dashboard-btn-primary text-sm"
       >
         <Plus size={18} />
         Add Teacher
@@ -929,14 +927,14 @@ const TeachersPageAddButton = ({ onTeacherAdded }) => {
           <div className="flex gap-3 pt-4">
             <button
               onClick={() => setModalOpen(false)}
-              className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+              className="flex-1 px-4 py-2 text-sm font-medium text-dashboard-text-secondary bg-dashboard-card border border-dashboard-border rounded-lg hover:bg-dashboard-border-light transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm disabled:opacity-50"
+              className="flex-1 dashboard-btn-primary text-sm"
             >
               {saving ? 'Adding...' : 'Add Teacher'}
             </button>
@@ -948,32 +946,8 @@ const TeachersPageAddButton = ({ onTeacherAdded }) => {
 }
 
 const BatchesPage = () => {
-  const { role, profile } = useAuth()
+  const { role } = useAuth()
   const [activeTab, setActiveTab] = useState('batches')
-  const [refreshKey, setRefreshKey] = useState(0)
-
-  // Callback to trigger students data refresh
-  const handleStudentAdded = () => {
-    console.log('BatchesPage: Student added, clearing cache and refreshing...')
-    // Clear the cache to force refetch of students data
-    clearAppCache(`students-list-${profile?.institute_id}`)
-    // Force multiple refresh approaches
-    setRefreshKey(prev => prev + 1)
-    
-    // Additional: Try to trigger a window-level refresh event
-    setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('forceRefreshStudents'))
-      console.log('BatchesPage: Dispatched forceRefreshStudents event')
-    }, 100)
-  }
-
-  // Callback to trigger teachers data refresh  
-  const handleTeacherAdded = () => {
-    // Clear the cache to force refetch of teachers data
-    clearAppCache('teachers-list')
-    // Force component remount as backup
-    setRefreshKey(prev => prev + 1)
-  }
 
   const tabs = [
     { id: 'batches', label: role === 'student' ? 'My Batches' : 'Batches', icon: Layers, roles: ['admin', 'teacher', 'student', 'master_admin'] },
@@ -986,7 +960,7 @@ const BatchesPage = () => {
     <div className="space-y-6">
       {/* Tab Navigation with Action Button */}
       <div className="flex items-center justify-between">
-        <div className="flex border-b border-gray-200 gap-4 sm:gap-8 overflow-x-auto no-scrollbar w-full">
+        <div className="flex border-b border-dashboard-border gap-4 sm:gap-8 overflow-x-auto no-scrollbar w-full">
               {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -1002,7 +976,7 @@ const BatchesPage = () => {
                 {tab.label}
               </div>
               {activeTab === tab.id && (
-                <motion.div 
+                <Motion.div 
                   layoutId="activeTabBatch"
                   className="absolute bottom-0 left-0 right-0 h-0.5 bg-lime-400"
                 />
@@ -1014,7 +988,7 @@ const BatchesPage = () => {
         {/* Action Buttons for Different Tabs - REMOVED: buttons now inside respective pages */}
       </div>
 
-      <div className="pt-2" key={refreshKey}>
+      <div className="pt-2">
         {activeTab === 'batches' && <BatchList />}
         {activeTab === 'join' && <JoinBatch hideHeader={true} />}
         {activeTab === 'students' && <StudentsPage hideHeader={true} />}

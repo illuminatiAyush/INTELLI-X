@@ -499,7 +499,7 @@ function Gliding3DKip({
                   key={chip.label}
                   type="button"
                   onClick={() => handleSend(chip.text)}
-                  className="rounded-full border border-[var(--wl-line)] hover:border-[var(--wl-accent)] px-2.5 py-1 text-[11px] text-[var(--wl-fg)] cursor-pointer"
+                  className="rounded-lg border border-[var(--wl-line)] hover:border-[var(--wl-accent)] px-2.5 py-1 text-[11px] text-[var(--wl-fg)] cursor-pointer"
                 >
                   {chip.label}
                 </button>
@@ -572,7 +572,7 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-[var(--wl-bg)]/90 backdrop-blur-xl border-b-[1.5px] border-[var(--wl-line)] rounded-b-3xl shadow-[0_8px_24px_-16px_rgba(11,28,18,0.14)]">
+    <header className="sticky top-0 z-30 bg-[var(--wl-bg)]/90 backdrop-blur-xl border-b border-[var(--wl-line)]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 sm:px-10">
         <Link to="/" className="flex items-center shrink-0">
           <img
@@ -602,9 +602,9 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
-            className="grid size-8 place-items-center rounded-xl border-[1.5px] border-[var(--wl-line-strong)] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] hover:border-[var(--wl-cobalt)] transition-colors cursor-pointer"
+            className="grid size-8 place-items-center rounded-lg border border-[var(--wl-line)] text-[var(--wl-muted)] hover:text-[var(--wl-fg)] hover:border-[var(--wl-line-strong)] transition-colors cursor-pointer"
           >
-            {isDark ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-[var(--wl-accent)]" />}
+            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[var(--wl-fg)]" />}
           </button>
 
           <Link to="/login" className="hidden sm:inline-flex text-[13px] font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] px-2">
@@ -612,7 +612,7 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
           </Link>
 
           <Link to="/activate">
-            <button type="button" className="group wl-btn wl-btn-primary h-9 px-4 rounded-full text-xs sm:text-[13px]">
+            <button type="button" className="group wl-btn wl-btn-primary h-9 px-4 rounded-lg text-xs sm:text-[13px]">
               <RollText icon={ArrowRight}>Get started</RollText>
             </button>
           </Link>
@@ -620,7 +620,7 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="md:hidden grid size-8 place-items-center rounded-xl border border-[var(--wl-line)] text-[var(--wl-muted)]"
+            className="md:hidden grid size-8 place-items-center rounded-lg border border-[var(--wl-line)] text-[var(--wl-muted)]"
             aria-label="Open menu"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Layers className="w-4 h-4" />}
@@ -629,7 +629,7 @@ const Navbar = ({ isDark, toggleTheme, onOpenSection }) => {
       </div>
 
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-[var(--wl-line)] bg-[var(--wl-bg)] px-6 py-4 space-y-3 text-sm rounded-b-3xl">
+        <div className="md:hidden border-t border-[var(--wl-line)] bg-[var(--wl-bg)] px-6 py-4 space-y-3 text-sm">
           <a href="#morning" onClick={(e) => navClick(e, 'morning')} className="block text-[var(--wl-fg)]">Attendance</a>
           <a href="#academia" onClick={(e) => navClick(e, 'academia')} className="block text-[var(--wl-fg)]">Classrooms</a>
           <a href="#buddy-stage" onClick={(e) => navClick(e, 'buddy-stage')} className="block text-[var(--wl-fg)]">Mascot Studio</a>
@@ -675,15 +675,15 @@ const Hero = ({ isDark }) => {
           <span className="font-editorial-italic text-[var(--wl-accent)]">classroom.</span>
         </h1>
 
-        <div className="flex items-center justify-center gap-5 pt-1">
+        <div className="flex items-center justify-center gap-4 pt-1">
           <Link to="/activate">
-            <button type="button" className="group wl-btn wl-btn-primary h-12 px-8 rounded-full text-[15px]">
+            <button type="button" className="group wl-btn wl-btn-primary h-11 px-7 rounded-xl text-sm">
               <RollText icon={ArrowRight}>Get started</RollText>
             </button>
           </Link>
           <Link
             to="/login"
-            className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-cobalt)] px-2 py-2 transition-colors"
+            className="text-sm font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] px-3 py-2 transition-colors"
           >
             Sign in
           </Link>
@@ -778,17 +778,12 @@ const MorningSection = ({ onBuddyReact }) => {
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
           <div className="lg:col-span-5 space-y-7">
-            <div className="space-y-4">
-              <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
-                Mark lecture roll call in
-                <span className="font-editorial-italic text-[var(--wl-accent)]"> seconds.</span>
-              </h2>
-              <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed max-w-md">
-                Every lecture opens a fast register. Faculty toggle attendance per student while audit logs and parent alerts stay synced automatically.
-              </p>
-            </div>
+            <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
+              Mark lecture roll call in
+              <span className="font-editorial-italic text-[var(--wl-accent)]"> seconds.</span>
+            </h2>
 
-            {/* Live Attendance Breakdown Meter (Zero Pillboxes) */}
+            {/* Live Attendance Breakdown Meter */}
             <div className="pt-4 border-t border-[var(--wl-line)] space-y-3 max-w-md">
               <div className="flex items-baseline justify-between">
                 <span className="text-xs font-semibold text-[var(--wl-fg)]">Live Session Rate</span>
@@ -920,22 +915,19 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
                 />
               </div>
             </div>
-            <div className="p-7 sm:p-9 space-y-5">
-              <h3 className="text-2xl font-normal text-[var(--wl-fg)]">
+            <div className="p-7 sm:p-9 space-y-4">
+              <h3 className="text-xl sm:text-2xl font-normal text-[var(--wl-fg)]">
                 Guide students back on track early.
               </h3>
-              <p className="text-sm text-[var(--wl-muted)] leading-relaxed">
-                When a student drops below 75%, faculty see guardian phone details immediately, log follow-up calls, and download printable attendance reports.
-              </p>
               <button
                 type="button"
                 onClick={() => {
                   setCallLogged(true);
                   onBuddyReact('wave');
                 }}
-                className="wl-btn wl-btn-secondary h-10 px-5 rounded-full text-xs font-medium"
+                className="wl-btn wl-btn-secondary h-10 px-4 rounded-xl text-xs font-medium"
               >
-                {callLogged ? 'Parent check-in logged' : 'Try logging a parent check-in'}
+                {callLogged ? 'Parent check-in logged' : 'Try parent check-in'}
               </button>
             </div>
           </Motion.div>
@@ -946,10 +938,10 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some', margin: '120px' }}
             transition={{ duration: 0.65, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 rounded-[34px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] overflow-hidden flex flex-col justify-between shadow-[0_16px_44px_-28px_rgba(11,28,18,0.12)]"
+            className="lg:col-span-6 rounded-[28px] border border-[var(--wl-line)] bg-[var(--wl-surface)] overflow-hidden flex flex-col justify-between"
           >
             <div className="p-4 pb-0">
-              <div className="overflow-hidden rounded-[26px]">
+              <div className="overflow-hidden rounded-[22px]">
                 <img
                   src="/assets/classroom/batch-lecture-3d.jpg"
                   alt="Warm sunlit coaching lecture room with notice board, whiteboard notes, and study binders"
@@ -957,17 +949,14 @@ const AcademiaShowcaseSection = ({ onBuddyReact }) => {
                 />
               </div>
             </div>
-            <div className="p-7 sm:p-9 space-y-5">
-              <h3 className="text-2xl font-normal text-[var(--wl-fg)]">
+            <div className="p-7 sm:p-9 space-y-4">
+              <h3 className="text-xl sm:text-2xl font-normal text-[var(--wl-fg)]">
                 Lecture PDFs and batch notices in one library.
               </h3>
-              <p className="text-sm text-[var(--wl-muted)] leading-relaxed">
-                Teachers upload lecture handouts and formula sheets directly to their batch. Every enrolled student receives instant notifications and keeps calm catch-up access.
-              </p>
               <Link to="/activate" className="inline-block">
                 <button
                   type="button"
-                  className="wl-btn wl-btn-secondary h-10 px-5 rounded-full text-xs font-medium hover:border-[var(--wl-cobalt)]"
+                  className="wl-btn wl-btn-secondary h-10 px-4 rounded-xl text-xs font-medium"
                 >
                   Open batch library
                 </button>
@@ -1031,32 +1020,37 @@ const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, o
     <section id="buddy-stage" className="py-16 sm:py-24 px-4 sm:px-8">
       <Motion.div
         {...sectionReveal}
-        className="mx-auto max-w-6xl rounded-[40px] sm:rounded-[52px] bg-[#0e2e1a] dark:bg-[#0d1f14] text-[#f4faf5] px-6 py-14 sm:px-14 sm:py-20 border border-[#1d4c2f]"
+        className="mx-auto max-w-6xl rounded-[32px] sm:rounded-[40px] bg-[var(--wl-surface)] text-[var(--wl-fg)] px-6 py-14 sm:px-14 sm:py-20 border border-[var(--wl-line)]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Framer Mascot Speech Bubble + 3D Kip Studio Stage */}
+          {/* Mascot Speech Bubble + 3D Kip Studio Stage */}
           <div className="lg:col-span-5 flex flex-col items-center">
-            <div className="mb-3">
-              <div className="rounded-2xl rounded-bl-sm bg-white/12 border border-[#60a5fa]/30 backdrop-blur-md px-4 py-3 text-xs sm:text-sm text-[#e8f8ed] max-w-[290px] leading-relaxed">
+            <div className="mb-4">
+              <div className="rounded-xl border border-[var(--wl-line)] bg-[var(--wl-surface-2)] px-4 py-3 text-xs sm:text-sm text-[var(--wl-fg)] max-w-[300px] leading-relaxed">
                 {selected.answer}
               </div>
             </div>
-            <div className="relative flex items-center justify-center w-[250px] h-[250px] sm:w-[300px] sm:h-[300px] rounded-full bg-[radial-gradient(circle_at_center,rgba(74,222,128,0.16)_0%,rgba(59,130,246,0.08)_46%,transparent_74%)] border border-white/10">
+            <div className="relative flex items-center justify-center w-[250px] h-[250px] sm:w-[290px] sm:h-[290px] rounded-2xl bg-[#09090b] border border-[var(--wl-line)] overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{ background: 'radial-gradient(circle at center, rgba(190,242,100,0.16) 0%, transparent 70%)' }}
+              />
               <Kip3DBuddy
                 isDark={isDark}
                 mood={moodOverride || selected.mood}
                 scale={1.08}
                 soundEnabled={soundEnabled}
                 onTap={onTapMascot}
-                className="w-full h-full bg-transparent"
+                className="w-full h-full bg-transparent relative z-10"
               />
             </div>
           </div>
 
           <div className="lg:col-span-6 lg:col-start-7 space-y-8">
-            <h2 className="text-3xl sm:text-5xl font-normal text-white leading-[1.08]">
+            <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
               Interactive 3D academic
-              <span className="font-editorial-italic text-[#86efac]"> companion.</span>
+              <span className="font-editorial-italic text-[var(--wl-accent)]"> companion.</span>
             </h2>
 
             <div className="space-y-2.5">
@@ -1067,14 +1061,14 @@ const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, o
                     key={scene.id}
                     type="button"
                     onClick={() => pick(scene)}
-                    className={`w-full rounded-2xl px-4 py-3.5 flex items-center justify-between text-left transition-all cursor-pointer ${
+                    className={`w-full rounded-xl px-4 py-3.5 flex items-center justify-between text-left transition-colors cursor-pointer border ${
                       active
-                        ? 'bg-white/14 border border-[#86efac]/50 text-white'
-                        : 'bg-white/5 border border-white/10 text-white/75 hover:bg-white/10'
+                        ? 'bg-[var(--wl-accent-soft)] border-[var(--wl-accent)] text-[var(--wl-fg)] font-medium'
+                        : 'bg-[var(--wl-bg)] border-[var(--wl-line)] text-[var(--wl-muted)] hover:text-[var(--wl-fg)]'
                     }`}
                   >
                     <span className="text-sm sm:text-base">{scene.prompt}</span>
-                    <ArrowRight className={`w-4 h-4 shrink-0 ${active ? 'text-[#86efac]' : 'text-white/40'}`} />
+                    <ArrowRight className={`w-4 h-4 shrink-0 ${active ? 'text-[var(--wl-accent)]' : 'text-[var(--wl-faint)]'}`} />
                   </button>
                 );
               })}
@@ -1089,57 +1083,38 @@ const BuddyStageSection = ({ isDark, moodOverride, onSelectMood, soundEnabled, o
 // ── SEPARATED CURVED SECTION 4: ACCESS & PLANS ──
 const PlansSection = () => {
   const guarantees = [
-    {
-      title: 'Invite-only student activation',
-      detail: 'Admins issue 6-character codes so only enrolled students and assigned teachers enter.'
-    },
-    {
-      title: 'Role-isolated operational views',
-      detail: 'Dedicated dashboards for Admin, Faculty, and Students backed by Supabase RLS.'
-    },
-    {
-      title: 'Exportable accountability',
-      detail: 'Download formatted attendance dossiers for parents and track every edit in the audit log.'
-    }
+    { title: 'Invite-only student activation' },
+    { title: 'Role-isolated Admin, Teacher & Student views' },
+    { title: 'Exportable attendance PDFs & audit trail' }
   ];
 
   return (
     <section id="plans" className="py-16 sm:py-24 px-4 sm:px-8">
       <Motion.div
         {...sectionReveal}
-        className="mx-auto max-w-6xl rounded-[38px] sm:rounded-[48px] border-[1.5px] border-[var(--wl-line)] bg-[var(--wl-surface)] px-6 py-14 sm:px-14 sm:py-20 shadow-[0_18px_50px_-30px_rgba(11,28,18,0.12)]"
+        className="mx-auto max-w-6xl rounded-[32px] sm:rounded-[40px] border border-[var(--wl-line)] bg-[var(--wl-surface)] px-6 py-14 sm:px-14 sm:py-20"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5 space-y-8">
-            <div className="space-y-4">
-              <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
-                Start with one coaching
-                <span className="font-editorial-italic text-[var(--wl-accent)]"> batch.</span>
-              </h2>
-              <p className="text-sm sm:text-base text-[var(--wl-muted)] leading-relaxed">
-                Launch with a single cohort in minutes and expand to full multi-batch operations without changing systems.
-              </p>
-            </div>
+            <h2 className="text-3xl sm:text-5xl font-normal text-[var(--wl-fg)] leading-[1.08]">
+              Start with one coaching
+              <span className="font-editorial-italic text-[var(--wl-accent)]"> batch.</span>
+            </h2>
 
             <div className="border-t border-[var(--wl-line)] divide-y divide-[var(--wl-line)]">
               {guarantees.map((item) => (
-                <div key={item.title} className="py-4 space-y-1">
-                  <div className="text-sm font-semibold text-[var(--wl-fg)]">{item.title}</div>
-                  <p className="text-xs text-[var(--wl-muted)] leading-relaxed">{item.detail}</p>
+                <div key={item.title} className="py-3.5 text-sm font-medium text-[var(--wl-fg)]">
+                  {item.title}
                 </div>
               ))}
             </div>
           </div>
 
           <div className="lg:col-span-6 lg:col-start-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="rounded-[28px] border-[1.5px] border-[var(--wl-line)] hover:border-[var(--wl-cobalt)] transition-colors bg-[var(--wl-bg)] p-7 flex flex-col justify-between space-y-7">
+            <div className="rounded-2xl border border-[var(--wl-line)] hover:border-[var(--wl-line-strong)] transition-colors bg-[var(--wl-bg)] p-7 flex flex-col justify-between space-y-7">
               <div className="space-y-3">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--wl-cobalt)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--wl-cobalt)]" />
-                  Starter Batch
-                </div>
+                <div className="text-xs font-semibold text-[var(--wl-muted)]">Starter Batch</div>
                 <div className="price-tag text-3xl sm:text-4xl">Free</div>
-                <p className="text-xs text-[var(--wl-muted)]">Ideal for single-cohort pilots and new classrooms.</p>
                 <ul className="pt-3 border-t border-[var(--wl-line)] space-y-2.5 text-xs text-[var(--wl-fg)]">
                   <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Up to 40 active students</li>
                   <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Lecture roll call & notices</li>
@@ -1147,21 +1122,17 @@ const PlansSection = () => {
                   <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Invite-code onboarding</li>
                 </ul>
               </div>
-              <div className="space-y-2.5">
-                <Link to="/activate" className="block">
-                  <button type="button" className="w-full wl-btn wl-btn-secondary h-10 rounded-full text-xs">
-                    Start free
-                  </button>
-                </Link>
-                <div className="text-center font-mono text-[10px] text-[var(--wl-faint)]">No card required</div>
-              </div>
+              <Link to="/activate" className="block">
+                <button type="button" className="w-full wl-btn wl-btn-secondary h-10 rounded-xl text-xs">
+                  Start free
+                </button>
+              </Link>
             </div>
 
-            <div className="rounded-[28px] border-2 border-[var(--wl-accent)] bg-[var(--wl-bg)] p-7 flex flex-col justify-between space-y-7 shadow-[0_18px_40px_-20px_rgba(20,83,45,0.22)]">
+            <div className="rounded-2xl border-2 border-[var(--wl-accent)] bg-[var(--wl-bg)] p-7 flex flex-col justify-between space-y-7">
               <div className="space-y-3">
                 <div className="text-xs font-semibold text-[var(--wl-accent)]">Full Institute</div>
                 <div className="price-tag text-3xl sm:text-4xl">₹1,999<span className="text-xs font-normal text-[var(--wl-faint)]"> / mo</span></div>
-                <p className="text-xs text-[var(--wl-muted)]">Complete academic command center for coaching teams.</p>
                 <ul className="pt-3 border-t border-[var(--wl-line)] space-y-2.5 text-xs text-[var(--wl-fg)]">
                   <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Unlimited batches & faculty</li>
                   <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Sub-75% parent watchlist & logs</li>
@@ -1169,14 +1140,11 @@ const PlansSection = () => {
                   <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[var(--wl-accent)] shrink-0" /> Full immutable audit history</li>
                 </ul>
               </div>
-              <div className="space-y-2.5">
-                <Link to="/activate" className="block">
-                  <button type="button" className="w-full wl-btn wl-btn-primary h-10 rounded-full text-xs">
-                    Get started
-                  </button>
-                </Link>
-                <div className="text-center font-mono text-[10px] text-[var(--wl-faint)]">Includes all batches</div>
-              </div>
+              <Link to="/activate" className="block">
+                <button type="button" className="w-full wl-btn wl-btn-primary h-10 rounded-xl text-xs">
+                  Get started
+                </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -1258,7 +1226,7 @@ const InteractiveFooter = ({ isDark, onOpenSection }) => {
               src="/footer-crowd.webp"
               alt="IntelliX educator and student community"
               className={`w-full max-w-4xl object-contain transition-all duration-300 ${
-                isDark ? 'opacity-85 invert' : 'opacity-95'
+                isDark ? 'opacity-85 invert mix-blend-screen' : 'opacity-95 mix-blend-multiply'
               }`}
             />
           </div>

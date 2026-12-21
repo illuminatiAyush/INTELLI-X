@@ -105,20 +105,17 @@ const LogsPage = () => {
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-3">
-        <span className="p-2 rounded-xl bg-lime-400/15 text-lime-600 dark:text-lime-400 border border-lime-400/25">
+        <span className="p-2 rounded-xl bg-lime-500/15 text-lime-600 dark:text-lime-400 border border-lime-500/25">
           <Activity className="w-5 h-5" />
         </span>
         <div>
           <Motion.h1
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
-            className="text-3xl font-bold text-dashboard-text tracking-tight"
+            className="text-2xl sm:text-3xl font-bold text-dashboard-text tracking-tight"
           >
             Activity Log
           </Motion.h1>
-          <p className="text-dashboard-text-secondary text-sm mt-1 font-medium">
-            Traceable institute audit trail across Supabase operations
-          </p>
         </div>
       </div>
 

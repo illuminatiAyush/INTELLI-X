@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { Plus, Video, Calendar, Clock, History, AlertCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
@@ -273,17 +273,16 @@ const LecturesPage = ({ hideHeader = false }) => {
       {!hideHeader && (
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <motion.h1 
+            <Motion.h1 
               initial={{ opacity: 0, x: -10 }} 
               animate={{ opacity: 1, x: 0 }} 
-              className="text-3xl font-bold text-dashboard-text tracking-tight flex items-center gap-3"
+              className="text-2xl sm:text-3xl font-bold text-dashboard-text tracking-tight flex items-center gap-3"
             >
-              <div className="p-2.5 rounded-xl bg-lime-400/15 text-lime-600 dark:text-lime-400 border border-lime-400/25">
-                <Video className="w-6 h-6" />
+              <div className="p-2 rounded-xl bg-lime-500/15 text-lime-600 dark:text-lime-400 border border-lime-500/25">
+                <Video className="w-5 h-5" />
               </div>
               Schedule & Lectures
-            </motion.h1>
-            <p className="text-dashboard-text-secondary text-sm mt-1 font-medium">Manage lecture timelines, live sessions & batch schedules</p>
+            </Motion.h1>
           </div>
           {(role === 'admin' || role === 'teacher') && (
             <button
@@ -302,16 +301,16 @@ const LecturesPage = ({ hideHeader = false }) => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap transition-all border ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs whitespace-nowrap transition-all border ${
               activeTab === tab.id 
-                ? 'bg-lime-400 text-zinc-950 border-lime-400 shadow-sm' 
+                ? 'bg-dashboard-primary text-[var(--dashboard-primary-fg)] border-dashboard-primary shadow-xs' 
                 : 'bg-dashboard-card text-dashboard-text-secondary border-dashboard-border hover:text-dashboard-text'
             }`}
           >
             <tab.icon className="w-4 h-4" />
             {tab.label}
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-              activeTab === tab.id ? 'bg-zinc-950/15 text-zinc-950' : 'bg-dashboard-border-light text-dashboard-text-secondary'
+            <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+              activeTab === tab.id ? 'bg-black/15 dark:bg-black/20 text-current' : 'bg-dashboard-border-light text-dashboard-text-secondary'
             }`}>{tab.count}</span>
           </button>
         ))}
@@ -351,7 +350,7 @@ const LecturesPage = ({ hideHeader = false }) => {
       {/* Create Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="bg-dashboard-card border border-dashboard-border p-6 rounded-3xl w-full max-w-md relative shadow-2xl"
@@ -461,7 +460,7 @@ const LecturesPage = ({ hideHeader = false }) => {
                 </button>
               </div>
             </form>
-          </motion.div>
+          </Motion.div>
         </div>
       )}
 

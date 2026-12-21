@@ -549,17 +549,14 @@ const AuthPage = () => {
     actForm.password !== actForm.confirmPassword
 
   return (
-    <div className={`landing-page-root min-h-screen flex flex-col justify-between ${isDark ? 'dark' : 'light'} relative selection:bg-lime-400/20 selection:text-lime-400 overflow-x-hidden`}>
-      
-      {/* ── Background ASCII Canvas & Gradient Aura ── */}
-      <AsciiBackground />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[450px] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(190, 242, 100, 0.18),transparent_70%)] pointer-events-none" />
+    <div className={`min-h-screen flex flex-col justify-between bg-dashboard-bg text-dashboard-text ${isDark ? 'dark' : 'light'} relative selection:bg-lime-500/20 overflow-x-hidden`}>
 
-      {/* ── Navigation Header (Landing Page Style) ── */}
-      <header className="relative z-20 border-b border-[var(--wl-line)]/70 bg-[var(--wl-bg)]/60 backdrop-blur-md px-4 sm:px-8 py-3.5 transition-colors">
+      {/* ── Background ASCII Canvas ── */}
+      <AsciiBackground />
+
+      {/* ── Navigation Header (Dashboard Aligned) ── */}
+      <header className="relative z-20 border-b border-dashboard-border bg-dashboard-card/90 backdrop-blur-md px-4 sm:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          
-          {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group">
             <img
               src={isDark ? "/intellix-wordmark-white.png" : "/intellix-wordmark-black.png"}
@@ -568,101 +565,62 @@ const AuthPage = () => {
             />
           </Link>
 
-          {/* Right Header Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] hover:bg-[var(--wl-surface-2)] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashboard-border bg-dashboard-card hover:bg-dashboard-border-light text-xs font-medium text-dashboard-text-secondary hover:text-dashboard-text transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Back to Platform</span>
-              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">Home</span>
             </Link>
 
             <button
               onClick={toggleTheme}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--wl-surface-2)] border border-[var(--wl-line)] text-xs font-medium text-[var(--wl-muted)] hover:text-[var(--wl-fg)] hover:border-[var(--wl-muted)] transition-all"
-              title="Toggle theme"
+              className="p-2 rounded-lg border border-dashboard-border bg-dashboard-card hover:bg-dashboard-border-light text-dashboard-text-secondary hover:text-dashboard-text transition-colors cursor-pointer"
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label="Toggle theme"
             >
-              {isDark ? (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="hidden sm:inline font-mono text-[11px]">LIGHT</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5 text-zinc-700" />
-                  <span className="hidden sm:inline font-mono text-[11px]">DARK</span>
-                </>
-              )}
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
             </button>
           </div>
-
         </div>
       </header>
 
-      {/* ── Main Layout: Hero Showcase & Auth Card ── */}
+      {/* ── Main Layout: Clean Editorial + Auth Card ── */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-        <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          
-          {/* ══ LEFT: Brand & Capabilities Showcase ══ */}
-          <div className="hidden lg:flex lg:col-span-6 flex-col justify-center space-y-6 pr-6">
-            
-            <div className="space-y-3">
-              <h1 className="text-4xl sm:text-5xl font-light text-[var(--wl-fg)] tracking-tight leading-[1.12] font-heading">
-                The <span className="font-editorial-italic font-normal text-lime-600 dark:text-lime-300">intelligent</span> command center for modern institutes.
-              </h1>
+        <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
 
-              <p className="text-sm text-[var(--wl-muted)] leading-relaxed max-w-md">
-                Autonomous attendance tracking, algorithmic marksheet generation, and automated parent communication in one unified, single-institute interface.
-              </p>
-            </div>
-
-            {/* Minimal Indicators */}
-            <div className="pt-1 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs font-mono text-[var(--wl-muted)]">
-              <span className="inline-flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Real-time Sync
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-lime-400" />
-                Zero Public Signups
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
-                Encrypted Gradebooks
-              </span>
-            </div>
-
+          {/* ══ LEFT: Minimal Brand Headline ══ */}
+          <div className="hidden lg:flex lg:col-span-6 flex-col justify-center pr-6">
+            <h1 className="text-4xl sm:text-5xl font-normal text-dashboard-text tracking-tight leading-[1.12] font-heading">
+              The <span className="font-editorial-italic text-lime-600 dark:text-lime-400">intelligent</span> command center for modern institutes.
+            </h1>
           </div>
 
-          {/* ══ RIGHT: Auth Terminal Card ══ */}
+          {/* ══ RIGHT: Auth Card (Dashboard Surface) ══ */}
           <div className="w-full lg:col-span-6 max-w-md mx-auto">
             <Motion.div
               layout
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="relative rounded-2xl bg-[var(--wl-surface)] border border-[var(--wl-line)] p-6 sm:p-8 shadow-2xl backdrop-blur-xl overflow-hidden transition-all"
+              className="relative rounded-2xl bg-dashboard-card border border-dashboard-border p-6 sm:p-8 shadow-xl overflow-hidden"
             >
-              
-              {/* Subtle Top Cyan/Lime Glow Line */}
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-lime-400 to-transparent" />
 
-              {/* Segmented Mode Selector (Sign In vs Activate Account) */}
-              <div className="relative p-1 rounded-xl bg-[var(--wl-surface-2)] border border-[var(--wl-line)] flex items-center mb-6">
+              {/* Segmented Mode Selector */}
+              <div className="relative p-1 rounded-xl bg-dashboard-bg border border-dashboard-border flex items-center mb-6">
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className={`relative flex-1 py-2.5 px-3 rounded-lg text-[13px] sm:text-sm font-semibold tracking-[-0.01em] transition-colors duration-200 z-10 flex items-center justify-center cursor-pointer select-none ${
+                  className={`relative flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors duration-200 z-10 flex items-center justify-center cursor-pointer select-none ${
                     mode === 'login'
-                      ? 'text-[var(--wl-fg)]'
-                      : 'text-[var(--wl-muted)] hover:text-[var(--wl-fg)]'
+                      ? 'text-dashboard-text'
+                      : 'text-dashboard-text-secondary hover:text-dashboard-text'
                   }`}
                 >
                   {mode === 'login' && (
                     <Motion.div
                       layoutId="activeAuthTab"
                       transition={{ type: 'spring', stiffness: 500, damping: 36 }}
-                      className="absolute inset-0 rounded-lg bg-[var(--wl-surface)] border border-[var(--wl-line)] shadow-sm"
+                      className="absolute inset-0 rounded-lg bg-dashboard-card border border-dashboard-border shadow-xs"
                     />
                   )}
                   <span className="relative z-10">Sign In</span>
@@ -670,17 +628,17 @@ const AuthPage = () => {
                 <button
                   type="button"
                   onClick={() => switchMode('activate')}
-                  className={`relative flex-1 py-2.5 px-3 rounded-lg text-[13px] sm:text-sm font-semibold tracking-[-0.01em] transition-colors duration-200 z-10 flex items-center justify-center cursor-pointer select-none ${
+                  className={`relative flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors duration-200 z-10 flex items-center justify-center cursor-pointer select-none ${
                     mode === 'activate'
-                      ? 'text-[var(--wl-fg)]'
-                      : 'text-[var(--wl-muted)] hover:text-[var(--wl-fg)]'
+                      ? 'text-dashboard-text'
+                      : 'text-dashboard-text-secondary hover:text-dashboard-text'
                   }`}
                 >
                   {mode === 'activate' && (
                     <Motion.div
                       layoutId="activeAuthTab"
                       transition={{ type: 'spring', stiffness: 500, damping: 36 }}
-                      className="absolute inset-0 rounded-lg bg-[var(--wl-surface)] border border-[var(--wl-line)] shadow-sm"
+                      className="absolute inset-0 rounded-lg bg-dashboard-card border border-dashboard-border shadow-xs"
                     />
                   )}
                   <span className="relative z-10">Activate Account</span>
@@ -692,25 +650,22 @@ const AuthPage = () => {
                   /* ─── LOGIN VIEW ─── */
                   <Motion.div
                     key="login"
-                    initial={{ opacity: 0, x: -14, filter: 'blur(4px)' }}
-                    animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-                    exit={{ opacity: 0, x: 14, filter: 'blur(4px)' }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 12 }}
+                    transition={{ duration: 0.2 }}
                   >
-                    <div className="mb-6">
-                      <h2 className="text-2xl font-bold text-[var(--wl-fg)] tracking-tight font-heading">
-                        Access Terminal
+                    <div className="mb-5">
+                      <h2 className="text-xl font-bold text-dashboard-text tracking-tight font-heading">
+                        Sign In
                       </h2>
-                      <p className="text-xs text-[var(--wl-muted)] mt-1">
-                        Enter your credentials to enter your institute workspace.
-                      </p>
                     </div>
 
                     <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
                       {/* Email Field */}
                       <Field label="Email Address" error={loginErrors.email}>
                         <div className="relative">
-                          <Mail className="w-4 h-4 text-[var(--wl-faint)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <Mail className="w-4 h-4 text-dashboard-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                           <input
                             name="email"
                             type="email"
@@ -718,7 +673,7 @@ const AuthPage = () => {
                             value={loginForm.email}
                             onChange={handleLoginChange}
                             placeholder="name@institute.com"
-                            className="w-full bg-[var(--wl-surface-2)] border border-[var(--wl-line)] rounded-xl px-4 py-2.5 text-sm text-[var(--wl-fg)] placeholder:text-[var(--wl-faint)] focus:outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 transition-all pl-10"
+                            className="dashboard-input pl-10"
                           />
                         </div>
                       </Field>
@@ -728,13 +683,13 @@ const AuthPage = () => {
                         label="Password"
                         error={loginErrors.password}
                         rightLabel={
-                          <span className="text-[11px] font-medium text-[var(--wl-muted)] hover:text-lime-600 dark:hover:text-lime-400 cursor-pointer transition-colors">
+                          <span className="text-[11px] font-medium text-dashboard-text-secondary hover:text-lime-600 dark:hover:text-lime-400 cursor-pointer transition-colors">
                             Forgot?
                           </span>
                         }
                       >
                         <div className="relative">
-                          <Lock className="w-4 h-4 text-[var(--wl-faint)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <Lock className="w-4 h-4 text-dashboard-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                           <input
                             name="password"
                             type={showPassword ? 'text' : 'password'}
@@ -742,12 +697,12 @@ const AuthPage = () => {
                             value={loginForm.password}
                             onChange={handleLoginChange}
                             placeholder="••••••••"
-                            className="w-full bg-[var(--wl-surface-2)] border border-[var(--wl-line)] rounded-xl px-4 py-2.5 text-sm text-[var(--wl-fg)] placeholder:text-[var(--wl-faint)] focus:outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 transition-all pl-10 pr-10"
+                            className="dashboard-input pl-10 pr-10"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword((v) => !v)}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--wl-faint)] hover:text-[var(--wl-fg)] transition-colors"
+                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dashboard-text-muted hover:text-dashboard-text transition-colors"
                           >
                             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
@@ -758,16 +713,16 @@ const AuthPage = () => {
                       <button
                         type="submit"
                         disabled={loginLoading}
-                        className="w-full h-11 bg-lime-400 hover:bg-lime-300 active:scale-[0.99] text-zinc-950 font-bold shadow-[0_0_20px_rgba(190,242,100,0.35)] text-xs rounded-xl transition-all shadow-lg shadow-lime-400/25 flex items-center justify-center gap-2 group tracking-wider uppercase font-mono mt-2"
+                        className="w-full h-11 dashboard-btn-primary rounded-xl text-xs uppercase tracking-wider mt-2 group"
                       >
                         {loginLoading ? (
                           <>
-                            <span className="w-4 h-4 rounded-full border-2 border-zinc-950/30 border-t-zinc-950 animate-spin shrink-0" />
-                            <span>Authenticating…</span>
+                            <span className="w-4 h-4 rounded-full border-2 border-current/30 border-t-current animate-spin shrink-0" />
+                            <span>Signing in…</span>
                           </>
                         ) : (
                           <>
-                            <span>Establish Session</span>
+                            <span>Sign In</span>
                             <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                           </>
                         )}
@@ -776,18 +731,18 @@ const AuthPage = () => {
 
                     {/* Divider */}
                     <div className="flex items-center gap-3 my-5">
-                      <div className="flex-1 h-px bg-[var(--wl-line)]" />
-                      <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--wl-faint)]">
-                        or verify with
+                      <div className="flex-1 h-px bg-dashboard-border" />
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-dashboard-text-muted">
+                        or
                       </span>
-                      <div className="flex-1 h-px bg-[var(--wl-line)]" />
+                      <div className="flex-1 h-px bg-dashboard-border" />
                     </div>
 
                     {/* Google OAuth Button */}
                     <button
                       type="button"
                       onClick={handleGoogleLogin}
-                      className="w-full h-11 bg-[var(--wl-surface-2)] hover:bg-[var(--wl-surface-3)] border border-[var(--wl-line)] text-[var(--wl-fg)] text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-2.5"
+                      className="w-full h-10 bg-dashboard-bg hover:bg-dashboard-border-light border border-dashboard-border text-dashboard-text text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2.5"
                     >
                       <svg width="15" height="15" viewBox="0 0 24 24">
                         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -799,14 +754,14 @@ const AuthPage = () => {
                     </button>
 
                     {/* Bottom Switch to Activate */}
-                    <p className="mt-5 text-center text-xs text-[var(--wl-muted)]">
-                      Received an invitation code?{' '}
+                    <p className="mt-5 text-center text-xs text-dashboard-text-secondary">
+                      Have an invite code?{' '}
                       <button
                         type="button"
                         onClick={() => switchMode('activate')}
-                        className="font-medium text-lime-400 hover:text-lime-300 transition-colors"
+                        className="font-semibold text-lime-600 dark:text-lime-400 hover:underline transition-colors"
                       >
-                        Activate your account
+                        Activate account
                       </button>
                     </p>
                   </Motion.div>
@@ -814,50 +769,43 @@ const AuthPage = () => {
                   /* ─── ACTIVATE ACCOUNT VIEW ─── */
                   <Motion.div
                     key="activate"
-                    initial={{ opacity: 0, x: 14, filter: 'blur(4px)' }}
-                    animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-                    exit={{ opacity: 0, x: -14, filter: 'blur(4px)' }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    initial={{ opacity: 0, x: 12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -12 }}
+                    transition={{ duration: 0.2 }}
                   >
                     {actSubmitted ? (
                       <div className="py-10 flex flex-col items-center text-center space-y-3.5">
-                        <div className="w-14 h-14 rounded-full bg-lime-400/15 border border-lime-400/30 text-lime-400 flex items-center justify-center shadow-lg shadow-lime-400/10">
-                          <CheckCircle2 className="w-7 h-7" />
+                        <div className="w-12 h-12 rounded-xl bg-lime-500/15 border border-lime-500/30 text-lime-600 dark:text-lime-400 flex items-center justify-center">
+                          <CheckCircle2 className="w-6 h-6" />
                         </div>
-                        <h3 className="text-xl font-bold text-[var(--wl-fg)] font-heading">
-                          Account Activated!
+                        <h3 className="text-xl font-bold text-dashboard-text font-heading">
+                          Account Activated
                         </h3>
-                        <p className="text-xs text-[var(--wl-muted)] max-w-xs leading-relaxed">
-                          {actSuccessMsg || 'Your profile has been authenticated and linked with your institute.'}
+                        <p className="text-xs text-dashboard-text-secondary max-w-xs leading-relaxed">
+                          {actSuccessMsg || 'Profile linked with your institute.'}
                         </p>
-                        <div className="pt-2 flex items-center gap-2 text-[11px] font-mono text-lime-400">
-                          <span className="w-2 h-2 rounded-full bg-lime-400 animate-ping" />
-                          <span>Routing to workspace…</span>
-                        </div>
                       </div>
                     ) : (
                       <>
                         <div className="mb-5">
-                          <h2 className="text-2xl font-bold text-[var(--wl-fg)] tracking-tight font-heading">
+                          <h2 className="text-xl font-bold text-dashboard-text tracking-tight font-heading">
                             Activate Account
                           </h2>
                         </div>
 
                         <form onSubmit={handleActivateSubmit} noValidate className="space-y-3.5">
                           {/* Invite Code */}
-                          <Field
-                            label="Code"
-                            error={actErrors.inviteCode}
-                          >
+                          <Field label="Code" error={actErrors.inviteCode}>
                             <div className="relative">
-                              <KeyRound className="w-4 h-4 text-[var(--wl-faint)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <KeyRound className="w-4 h-4 text-dashboard-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                               <input
                                 name="inviteCode"
                                 type="text"
                                 value={actForm.inviteCode}
                                 onChange={handleActChange}
-                                placeholder="e.g. 7X92KL or INVITE-CODE"
-                                className="w-full bg-[var(--wl-surface-2)] border border-[var(--wl-line)] rounded-xl px-4 py-2.5 text-sm font-mono tracking-widest uppercase text-[var(--wl-fg)] placeholder:text-[var(--wl-faint)] focus:outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 transition-all pl-10"
+                                placeholder="INVITE-CODE"
+                                className="dashboard-input pl-10 font-mono tracking-widest uppercase"
                               />
                             </div>
                           </Field>
@@ -875,7 +823,7 @@ const AuthPage = () => {
                             }
                           >
                             <div className="relative">
-                              <Mail className="w-4 h-4 text-[var(--wl-faint)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <Mail className="w-4 h-4 text-dashboard-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                               <input
                                 name="email"
                                 type="email"
@@ -883,7 +831,7 @@ const AuthPage = () => {
                                 value={actForm.email}
                                 onChange={handleActChange}
                                 placeholder="student@institute.com"
-                                className="w-full bg-[var(--wl-surface-2)] border border-[var(--wl-line)] rounded-xl px-4 py-2.5 text-sm text-[var(--wl-fg)] placeholder:text-[var(--wl-faint)] focus:outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 transition-all pl-10"
+                                className="dashboard-input pl-10"
                               />
                             </div>
                           </Field>
@@ -891,7 +839,7 @@ const AuthPage = () => {
                           {/* Create Password */}
                           <Field label="Create Password" error={actErrors.password}>
                             <div className="relative">
-                              <Lock className="w-4 h-4 text-[var(--wl-faint)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <Lock className="w-4 h-4 text-dashboard-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                               <input
                                 name="password"
                                 type={showPassword ? 'text' : 'password'}
@@ -899,12 +847,12 @@ const AuthPage = () => {
                                 value={actForm.password}
                                 onChange={handleActChange}
                                 placeholder="Min 6 characters"
-                                className="w-full bg-[var(--wl-surface-2)] border border-[var(--wl-line)] rounded-xl px-4 py-2.5 text-sm text-[var(--wl-fg)] placeholder:text-[var(--wl-faint)] focus:outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 transition-all pl-10 pr-10"
+                                className="dashboard-input pl-10 pr-10"
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowPassword((v) => !v)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--wl-faint)] hover:text-[var(--wl-fg)] transition-colors"
+                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dashboard-text-muted hover:text-dashboard-text transition-colors"
                               >
                                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                               </button>
@@ -921,14 +869,14 @@ const AuthPage = () => {
                                   <Check className="w-3 h-3" /> Match
                                 </span>
                               ) : isPasswordMismatch ? (
-                                <span className="text-[11px] font-medium text-rose-500 flex items-center gap-1">
+                                <span className="text-[11px] font-medium text-rose-500">
                                   Mismatch
                                 </span>
                               ) : null
                             }
                           >
                             <div className="relative">
-                              <ShieldCheck className="w-4 h-4 text-[var(--wl-faint)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <ShieldCheck className="w-4 h-4 text-dashboard-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                               <input
                                 name="confirmPassword"
                                 type={showConfirmPassword ? 'text' : 'password'}
@@ -936,12 +884,12 @@ const AuthPage = () => {
                                 value={actForm.confirmPassword}
                                 onChange={handleActChange}
                                 placeholder="Re-enter password"
-                                className="w-full bg-[var(--wl-surface-2)] border border-[var(--wl-line)] rounded-xl px-4 py-2.5 text-sm text-[var(--wl-fg)] placeholder:text-[var(--wl-faint)] focus:outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 transition-all pl-10 pr-10"
+                                className="dashboard-input pl-10 pr-10"
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowConfirmPassword((v) => !v)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--wl-faint)] hover:text-[var(--wl-fg)] transition-colors"
+                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dashboard-text-muted hover:text-dashboard-text transition-colors"
                               >
                                 {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                               </button>
@@ -952,16 +900,16 @@ const AuthPage = () => {
                           <button
                             type="submit"
                             disabled={actLoading}
-                            className="w-full h-11 bg-lime-400 hover:bg-lime-300 active:scale-[0.99] text-zinc-950 font-bold shadow-[0_0_20px_rgba(190,242,100,0.35)] text-xs rounded-xl transition-all shadow-lg shadow-lime-400/25 flex items-center justify-center gap-2 group tracking-wider uppercase font-mono mt-3"
+                            className="w-full h-11 dashboard-btn-primary rounded-xl text-xs uppercase tracking-wider mt-3 group"
                           >
                             {actLoading ? (
                               <>
-                                <span className="w-4 h-4 rounded-full border-2 border-zinc-950/30 border-t-zinc-950 animate-spin shrink-0" />
-                                <span>Activating Account…</span>
+                                <span className="w-4 h-4 rounded-full border-2 border-current/30 border-t-current animate-spin shrink-0" />
+                                <span>Activating…</span>
                               </>
                             ) : (
                               <>
-                                <span>Activate & Enter Workspace</span>
+                                <span>Activate Account</span>
                                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                               </>
                             )}
@@ -969,14 +917,14 @@ const AuthPage = () => {
                         </form>
 
                         {/* Bottom Switch back to Login */}
-                        <p className="mt-4 text-center text-xs text-[var(--wl-muted)]">
-                          Already activated your account?{' '}
+                        <p className="mt-4 text-center text-xs text-dashboard-text-secondary">
+                          Already activated?{' '}
                           <button
                             type="button"
                             onClick={() => switchMode('login')}
-                            className="font-medium text-lime-400 hover:text-lime-300 transition-colors"
+                            className="font-semibold text-lime-600 dark:text-lime-400 hover:underline transition-colors"
                           >
-                            Sign in here
+                            Sign in
                           </button>
                         </p>
                       </>
@@ -991,14 +939,12 @@ const AuthPage = () => {
         </div>
       </main>
 
-      {/* ── Minimal Footer (Landing Page Style) ── */}
-      <footer className="relative z-10 border-t border-[var(--wl-line)]/50 py-4 px-4 sm:px-8 bg-[var(--wl-bg)]/40 backdrop-blur-xs text-center text-xs text-[var(--wl-faint)] font-mono">
+      {/* ── Minimal Footer ── */}
+      <footer className="relative z-10 border-t border-dashboard-border py-4 px-4 sm:px-8 bg-dashboard-card/70 text-xs text-dashboard-text-muted font-mono">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>© 2026 INTELLI-X // ALL RIGHTS RESERVED</span>
+          <span>© 2026 IntelliX</span>
           <div className="flex items-center gap-4">
-            <Link to="/" className="hover:text-[var(--wl-fg)] transition-colors">Overview</Link>
-            <a href="#privacy" className="hover:text-[var(--wl-fg)] transition-colors">Privacy</a>
-            <a href="#terms" className="hover:text-[var(--wl-fg)] transition-colors">Terms</a>
+            <Link to="/" className="hover:text-dashboard-text transition-colors">Overview</Link>
           </div>
         </div>
       </footer>
