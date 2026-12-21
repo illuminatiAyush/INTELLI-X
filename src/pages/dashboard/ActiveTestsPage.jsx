@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { FileText, Clock, CheckCircle2, Lock, Play, Trophy, Sparkles } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
@@ -11,7 +11,6 @@ import { CardSkeleton } from '../../components/ui/Skeletons'
 const ActiveTestsPage = ({ hideHeader = false }) => {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState('active')
 
   const { data: pageData, loading: pageLoading, refetch: refetchPage } = useAppQuery(`active-tests-${user?.id}`, async () => {
     if (!user) return { tests: [], results: {} }
@@ -78,8 +77,6 @@ const ActiveTestsPage = ({ hideHeader = false }) => {
     if (test.start_time && new Date(test.start_time) > now) return 'upcoming'
     return 'active'
   }
-
-  const filteredTests = tests.filter(t => categorizeTest(t) === tab)
 
   const getTestStatus = (test) => {
     const category = categorizeTest(test)
@@ -160,7 +157,7 @@ const ActiveTestsPage = ({ hideHeader = false }) => {
     const isUpcoming = categorizeTest(test) === 'upcoming'
 
     return (
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: index * 0.05 }}
@@ -220,7 +217,7 @@ const ActiveTestsPage = ({ hideHeader = false }) => {
             </div>
           )}
         </div>
-      </motion.div>
+      </Motion.div>
     )
   }
 

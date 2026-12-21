@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
-import { Bell, Check, Info } from 'lucide-react'
+import { Bell, Info } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import toast from 'react-hot-toast'
+
+const isNotificationRead = (n) => Boolean(n?.is_read ?? n?.read)
 
 const NotificationsMenu = () => {
   const { user } = useAuth()
@@ -24,7 +26,7 @@ const NotificationsMenu = () => {
 
     if (data) {
       setNotifications(data)
-      setUnreadCount(data.filter(n => !n.read).length)
+      setUnreadCount(data.filter(n => !isNotificationRead(n)).length)
 
       // Mark all existing notifications as "already shown" to prevent toast spam on initial load
       data.forEach(notification => {
@@ -45,19 +47,19 @@ const NotificationsMenu = () => {
         .from('notifications')
         .select('*')
         .eq('user_id', user.id)
-        .eq('read', false)
         .order('created_at', { ascending: false })
         .limit(20)
 
       if (!data) return
 
+      const unreadRows = data.filter(n => !isNotificationRead(n))
       // Filter notifications that haven't been shown as toasts yet
-      const newOnes = data.filter(n => !shownNotificationsRef.current.has(n.id))
+      const newOnes = unreadRows.filter(n => !shownNotificationsRef.current.has(n.id))
 
       if (newOnes.length > 0) {
         // Update state
         setNotifications(data)
-        setUnreadCount(data.filter(n => !n.read).length)
+        setUnreadCount(unreadRows.length)
 
         // Show toast for truly new notifications and mark them as shown
         newOnes.forEach(n => {
@@ -175,9 +177,12 @@ const NotificationsMenu = () => {
   }, [])
 
   const markAsRead = async (id) => {
-    const { error } = await supabase.from('notifications').update({ read: true }).eq('id', id)
+    let { error } = await supabase.from('notifications').update({ is_read: true }).eq('id', id)
+    if (error) {
+      ({ error } = await supabase.from('notifications').update({ read: true }).eq('id', id))
+    }
     if (!error) {
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true, read: true } : n))
       setUnreadCount(prev => Math.max(0, prev - 1))
       shownNotificationsRef.current.delete(id)
     }
@@ -185,9 +190,12 @@ const NotificationsMenu = () => {
 
   const markAllAsRead = async () => {
     if (unreadCount === 0) return
-    const { error } = await supabase.from('notifications').update({ read: true }).eq('user_id', user.id).eq('read', false)
+    let { error } = await supabase.from('notifications').update({ is_read: true }).eq('user_id', user.id).eq('is_read', false)
+    if (error) {
+      ({ error } = await supabase.from('notifications').update({ read: true }).eq('user_id', user.id).eq('read', false))
+    }
     if (!error) {
-      setNotifications(prev => prev.map(n => ({ ...n, read: true })))
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true, read: true })))
       setUnreadCount(0)
       shownNotificationsRef.current.clear()
     }
@@ -198,14 +206,8 @@ const NotificationsMenu = () => {
       {/* Bell button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="p-2 rounded-lg transition-all"
-        style={{
-          color: 'var(--text-muted)',
-          ':hover': { 
-            background: 'var(--bg-hover)',
-            color: 'var(--text-secondary)'
-          }
-        }}
+        className="p-2 rounded-lg text-dashboard-text-secondary hover:text-dashboard-text hover:bg-dashboard-border-light transition-all cursor-pointer"
+        aria-label="Notifications"
       >
         <div className="relative">
           <Bell className="w-[18px] h-[18px]" />
@@ -223,35 +225,21 @@ const NotificationsMenu = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.97 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-2 w-80 sm:w-96 border rounded-2xl z-50 overflow-hidden flex flex-col"
-            style={{ 
-              maxHeight: '450px',
-              background: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)'
-            }}
+            className="absolute right-0 mt-2 w-80 sm:w-96 bg-dashboard-card border border-dashboard-border rounded-2xl shadow-xl z-50 overflow-hidden flex flex-col max-h-[450px]"
           >
             {/* Header */}
-            <div className="px-4 py-3 border-b flex items-center justify-between" 
-                 style={{ 
-                   background: 'var(--bg-muted)',
-                   borderColor: 'var(--border-subtle)'
-                 }}>
-              <h3 className="font-semibold flex items-center gap-2"
-                  style={{ color: 'var(--text-primary)' }}>
+            <div className="px-4 py-3 border-b border-dashboard-border bg-dashboard-border-light/40 flex items-center justify-between">
+              <h3 className="font-semibold flex items-center gap-2 text-dashboard-text">
                 Notifications
                 {unreadCount > 0 && (
-                  <span className="bg-lime-400 text-zinc-950 text-[10px] px-2 py-0.5 rounded-full font-bold">
+                  <span className="bg-dashboard-primary text-[var(--dashboard-primary-fg)] text-[10px] px-2 py-0.5 rounded-md font-bold">
                     {unreadCount}
                   </span>
                 )}
               </h3>
               <button
                 onClick={markAllAsRead}
-                className="text-xs font-medium transition-colors"
-                style={{
-                  color: 'var(--text-muted)',
-                  ':hover': { color: 'var(--text-primary)' }
-                }}
+                className="text-xs font-medium text-dashboard-text-muted hover:text-dashboard-text transition-colors cursor-pointer"
               >
                 Mark all as read
               </button>
@@ -261,49 +249,40 @@ const NotificationsMenu = () => {
             <div className="overflow-y-auto flex-1 p-2 space-y-1">
               {notifications.length === 0 ? (
                 <div className="py-10 text-center flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full flex items-center justify-center mb-3"
-                       style={{ background: 'var(--bg-muted)' }}>
-                    <Bell className="w-5 h-5" style={{ color: 'var(--text-muted)' }} />
+                  <div className="w-12 h-12 rounded-xl bg-dashboard-border-light flex items-center justify-center mb-3">
+                    <Bell className="w-5 h-5 text-dashboard-text-muted" />
                   </div>
-                  <p className="text-sm" style={{ color: 'var(--text-muted)' }}>You're all caught up!</p>
+                  <p className="text-sm text-dashboard-text-muted">You're all caught up!</p>
                 </div>
               ) : (
-                notifications.map(n => (
-                  <div
-                    key={n.id}
-                    onClick={() => !n.read && markAsRead(n.id)}
-                    className="p-3 rounded-xl transition-all cursor-pointer flex gap-3 relative"
-                    style={{
-                      background: n.read ? 'transparent' : 'var(--accent-muted)',
-                      border: n.read ? 'none' : '1px solid var(--border-accent)',
-                      opacity: n.read ? 0.7 : 1,
-                      ':hover': {
-                        background: n.read ? 'var(--bg-hover)' : 'var(--accent-muted)'
-                      }
-                    }}
-                  >
-                    {!n.read && (
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3/4 rounded-r-md bg-lime-400" />
-                    )}
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                         style={{ 
-                           background: 'var(--bg-muted)',
-                           color: 'var(--text-secondary)'
-                         }}>
-                      <Info className="w-4 h-4" />
+                notifications.map(n => {
+                  const read = isNotificationRead(n)
+                  return (
+                    <div
+                      key={n.id}
+                      onClick={() => !read && markAsRead(n.id)}
+                      className={`p-3 rounded-xl transition-all cursor-pointer flex gap-3 relative ${
+                        read
+                          ? 'hover:bg-dashboard-border-light/40 opacity-70'
+                          : 'bg-lime-500/10 border border-lime-500/25'
+                      }`}
+                    >
+                      {!read && (
+                        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3/4 rounded-r-md bg-lime-500 dark:bg-lime-400" />
+                      )}
+                      <div className="w-8 h-8 rounded-lg bg-dashboard-border-light text-dashboard-text-secondary flex items-center justify-center flex-shrink-0">
+                        <Info className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-semibold mb-0.5 text-dashboard-text">{n.title}</h4>
+                        <p className="text-xs leading-relaxed text-dashboard-text-secondary">{n.message}</p>
+                        <span className="text-[10px] uppercase font-bold tracking-wider mt-1 inline-block text-dashboard-text-muted">
+                          {new Date(n.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-sm font-semibold mb-0.5" 
-                          style={{ color: 'var(--text-primary)' }}>{n.title}</h4>
-                      <p className="text-xs leading-relaxed" 
-                         style={{ color: 'var(--text-secondary)' }}>{n.message}</p>
-                      <span className="text-[10px] uppercase font-bold tracking-wider mt-1 inline-block"
-                            style={{ color: 'var(--text-muted)' }}>
-                        {new Date(n.created_at).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-                ))
+                  )
+                })
               )}
             </div>
           </Motion.div>

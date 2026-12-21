@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { MessageSquare, X, Send, Sparkles, User, Bot, Loader2, Minimize2, Maximize2, Plus, Image as ImageIcon, Crop, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useLocation } from 'react-router-dom'
@@ -146,7 +146,7 @@ const AIChatbot = () => {
 
       const reply = typeof response === 'object' ? response.reply : response
       setMessages(prev => [...prev, { role: 'ai', text: reply, timestamp: new Date() }])
-    } catch (err) {
+    } catch {
       setMessages(prev => [...prev, { role: 'ai', text: "I'm having some trouble connecting right now. Please check your connection or try again later.", timestamp: new Date(), isError: true }])
     } finally {
       setLoading(false)
@@ -156,7 +156,7 @@ const AIChatbot = () => {
   return (
     <>
       {/* Floating Toggle Button */}
-      <motion.button
+      <Motion.button
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         whileHover={{ scale: 1.05 }}
@@ -167,12 +167,12 @@ const AIChatbot = () => {
       >
         <Sparkles className="w-5 h-5 sm:w-8 sm:h-8" />
         <div className="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 w-3 h-3 sm:w-4 sm:h-4 bg-green-500 border-2 border-[var(--bg-app)] rounded-full" />
-      </motion.button>
+      </Motion.button>
 
       {/* Chat Window */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 100, scale: 0.9, x: 20 }}
             animate={{ 
               opacity: 1, 
@@ -238,7 +238,7 @@ const AIChatbot = () => {
             {/* Crop Modal Overlay */}
             <AnimatePresence>
               {isCropModalOpen && (
-                <motion.div 
+                <Motion.div 
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -270,7 +270,7 @@ const AIChatbot = () => {
                   >
                     <CheckCircle2 className="w-5 h-5" /> Solve This Part
                   </button>
-                </motion.div>
+                </Motion.div>
               )}
             </AnimatePresence>
 
@@ -282,7 +282,7 @@ const AIChatbot = () => {
                   className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar"
                 >
                   {messages.map((msg, i) => (
-                    <motion.div
+                    <Motion.div
                       key={i}
                       initial={{ opacity: 0, y: 10, scale: 0.95 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -331,7 +331,7 @@ const AIChatbot = () => {
                           <div className="whitespace-pre-wrap">{msg.text}</div>
                         </div>
                       </div>
-                    </motion.div>
+                    </Motion.div>
                   ))}
                   
                   {processingStatus === 'reading' && (
@@ -348,7 +348,7 @@ const AIChatbot = () => {
                         </div>
                         <div className="h-1 w-full rounded-full overflow-hidden"
                              style={{ background: 'rgba(255,255,255,0.05)' }}>
-                          <motion.div 
+                          <Motion.div 
                             className="h-full bg-white"
                             initial={{ width: 0 }}
                             animate={{ width: `${ocrProgress}%` }}
@@ -430,7 +430,7 @@ const AIChatbot = () => {
                 </form>
               </>
             )}
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </>

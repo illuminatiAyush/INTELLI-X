@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import {
   Layers, FileText, Users, Sparkles,
   Activity, CheckCircle2, ArrowRight, Plus,
@@ -42,7 +41,6 @@ const SectionHeader = ({ title, action, onAction }) => (
 const TeacherDashboard = () => {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [liveResults, setLiveResults] = useState([])
 
   const { data: dashboardData, loading } = useAppQuery(
     `teacher-dashboard-${user?.id}`,
@@ -96,29 +94,23 @@ const TeacherDashboard = () => {
     { enabled: !!user }
   )
 
-  useEffect(() => {
-    if (dashboardData?.initialLiveResults) setLiveResults(dashboardData.initialLiveResults)
-  }, [dashboardData])
-
   if (loading && !dashboardData) return <DashboardSkeleton />
 
   const hasRealData = (dashboardData?.batches?.length || 0) > 0 || ((dashboardData?.stats?.tests || 0) > 0)
   const stats = hasRealData ? dashboardData.stats : FALLBACK_TEACHER_DASHBOARD.stats
   const batches = hasRealData ? dashboardData.batches : FALLBACK_TEACHER_DASHBOARD.batches
   const activeTests = hasRealData ? dashboardData.activeTests : FALLBACK_TEACHER_DASHBOARD.activeTests
+  const liveResults = dashboardData?.initialLiveResults || []
 
   return (
     <div className="space-y-8">
 
       {/* ── Page header ── */}
-      <motion.div {...fadeUp()} className="flex items-start justify-between gap-4">
+      <Motion.div {...fadeUp()} className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black tracking-tight mb-1" style={{ color: 'var(--text-primary)' }}>
             Faculty overview
           </h1>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Manage your batches and track student progress
-          </p>
         </div>
         <button
           onClick={() => navigate('/dashboard/tests')}
@@ -127,21 +119,21 @@ const TeacherDashboard = () => {
         >
           <Sparkles size={13} strokeWidth={2} /> Create AI Test
         </button>
-      </motion.div>
+      </Motion.div>
 
       {/* ── Stats row ── */}
-      <motion.div {...fadeUp(0.05)} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <Motion.div {...fadeUp(0.05)} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatsCard title="My Batches"      value={stats.batches}   icon={Layers}   color="purple"  />
         <StatsCard title="Total Students"  value={stats.students}  icon={Users}    color="blue"    />
         <StatsCard title="Tests Created"   value={stats.tests}     icon={FileText} color="emerald" />
         <StatsCard title="AI Tests"        value={stats.aiTests}   icon={Sparkles} color="indigo"  />
-      </motion.div>
+      </Motion.div>
 
       {/* ── Main grid: batches + analytics ── */}
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
 
         {/* Active batches — 2 cols */}
-        <motion.div
+        <Motion.div
           {...fadeUp(0.1)}
           className="xl:col-span-2 rounded-2xl p-6 flex flex-col"
           style={{
@@ -216,10 +208,10 @@ const TeacherDashboard = () => {
               ))}
             </div>
           )}
-        </motion.div>
+        </Motion.div>
 
         {/* Real-time analytics — 3 cols */}
-        <motion.div
+        <Motion.div
           {...fadeUp(0.12)}
           className="xl:col-span-3 rounded-2xl p-6 flex flex-col"
           style={{
@@ -235,7 +227,7 @@ const TeacherDashboard = () => {
               </h2>
               {activeTests.length > 0 && (
                 <span
-                  className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                  className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md"
                   style={{
                     background: 'rgba(34,197,94,0.08)',
                     border: '1px solid rgba(34,197,94,0.2)',
@@ -364,11 +356,11 @@ const TeacherDashboard = () => {
               })}
             </div>
           )}
-        </motion.div>
+        </Motion.div>
       </div>
 
       {/* ── Quick actions ── */}
-      <motion.div {...fadeUp(0.18)}>
+      <Motion.div {...fadeUp(0.18)}>
         <SectionHeader title="Quick actions" />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
@@ -400,7 +392,7 @@ const TeacherDashboard = () => {
             </button>
           ))}
         </div>
-      </motion.div>
+      </Motion.div>
 
     </div>
   )

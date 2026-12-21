@@ -1,13 +1,125 @@
 import { useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
 import navConfig from '../../config/navConfig'
-import { LogOut, Menu, Bell, Sun, Moon, ChevronRight, Settings } from 'lucide-react'
+import { LogOut, Menu, Sun, Moon, ChevronRight, Settings } from 'lucide-react'
 import NotificationsMenu from '../NotificationsMenu'
 import AIChatbot from './AIChatbot'
 import { DashboardSkeleton } from '../ui/Skeletons'
+
+/* ── Sidebar (top-level to preserve state/scroll across renders) ── */
+const SidebarContent = ({
+  collapsed = false,
+  isDesktop = false,
+  isDark,
+  navItems,
+  currentPath,
+  onNavigateItem,
+  displayName,
+  roleLabel,
+  initials,
+  onLogout,
+}) => (
+  <div className="dashboard-sidebar h-full flex flex-col">
+    {/* Logo row */}
+    <div className="flex items-center gap-2.5 px-4 py-4 border-b border-dashboard-border">
+      {collapsed ? (
+        <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden mx-auto">
+          <img
+            src={isDark ? "/intellix-icon-white.svg" : "/intellix-icon-black.svg"}
+            alt="iX"
+            className="w-7 h-7 object-contain"
+          />
+        </div>
+      ) : (
+        <img
+          src={isDark ? "/intellix-wordmark-white.png" : "/intellix-wordmark-black.png"}
+          alt="IntelliX"
+          className="h-6 w-auto object-contain"
+        />
+      )}
+    </div>
+
+    {/* Nav */}
+    <nav className="flex-1 py-4 overflow-y-auto overflow-x-hidden">
+      <div className="space-y-1">
+        {navItems.map((item) => {
+          const isActive =
+            item.path === '/dashboard'
+              ? currentPath === '/dashboard'
+              : currentPath.startsWith(item.path)
+          const Icon = item.icon
+          return (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.path === '/dashboard'}
+              onClick={onNavigateItem}
+              title={collapsed && isDesktop ? item.label : ''}
+            >
+              <div className={`dashboard-nav-item ${isActive ? 'active' : ''} ${collapsed && isDesktop ? 'justify-center !mx-2 !px-2' : ''}`}>
+                <Icon size={18} strokeWidth={2} className="shrink-0" />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </div>
+            </NavLink>
+          )
+        })}
+      </div>
+    </nav>
+
+    {/* Pinned Settings Item */}
+    <div className="p-2 border-t border-dashboard-border">
+      <NavLink
+        to="/dashboard/settings"
+        onClick={onNavigateItem}
+        title={collapsed && isDesktop ? 'Settings' : ''}
+      >
+        <div className={`dashboard-nav-item ${currentPath.startsWith('/dashboard/settings') ? 'active' : ''} ${collapsed && isDesktop ? 'justify-center !mx-2 !px-2' : ''}`}>
+          <Settings size={18} strokeWidth={2} className="shrink-0" />
+          {!collapsed && <span className="truncate">Settings</span>}
+        </div>
+      </NavLink>
+    </div>
+
+    {/* User footer */}
+    <div className="p-3 border-t border-dashboard-border">
+      {/* Avatar */}
+      <div className="flex items-center gap-3 p-2">
+        <div className="dashboard-avatar flex-shrink-0">
+          {initials}
+        </div>
+        {!collapsed && (
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-dashboard-text truncate">{displayName}</p>
+            <p className="text-xs text-dashboard-text-secondary">{roleLabel}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Logout */}
+      {!collapsed && (
+        <button
+          onClick={onLogout}
+          className="w-full flex items-center gap-3 rounded-lg px-3 py-2 mt-2 text-dashboard-text-secondary hover:bg-dashboard-border-light transition-colors text-sm font-medium"
+        >
+          <LogOut size={16} strokeWidth={2} />
+          <span>Logout</span>
+        </button>
+      )}
+      {collapsed && (
+        <button
+          onClick={onLogout}
+          title="Logout"
+          className="w-full flex items-center justify-center rounded-lg px-3 py-2 mt-2 text-dashboard-text-secondary hover:bg-dashboard-border-light transition-colors"
+        >
+          <LogOut size={16} strokeWidth={2} />
+        </button>
+      )}
+    </div>
+  </div>
+)
 
 const DashboardLayout = () => {
   const { user, role, profile, logOut, loading } = useAuth()
@@ -40,107 +152,6 @@ const DashboardLayout = () => {
 
   const initials = displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
 
-  /* ── Sidebar ── */
-  const SidebarContent = ({ collapsed = false, isDesktop = false }) => (
-    <div className="dashboard-sidebar h-full flex flex-col">
-      {/* Logo row */}
-      <div className="flex items-center gap-2.5 px-4 py-4 border-b border-dashboard-border">
-        {collapsed ? (
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden mx-auto">
-            <img
-              src={isDark ? "/intellix-icon-white.svg" : "/intellix-icon-black.svg"}
-              alt="iX"
-              className="w-7 h-7 object-contain"
-            />
-          </div>
-        ) : (
-          <img
-            src={isDark ? "/intellix-wordmark-white.png" : "/intellix-wordmark-black.png"}
-            alt="IntelliX"
-            className="h-6 w-auto object-contain"
-          />
-        )}
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 py-4 overflow-y-auto overflow-x-hidden">
-        <div className="space-y-1">
-          {navItems.map((item) => {
-            const isActive =
-              item.path === '/dashboard'
-                ? currentPath === '/dashboard'
-                : currentPath.startsWith(item.path)
-            const Icon = item.icon
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.path === '/dashboard'}
-                onClick={() => setMobileOpen(false)}
-                title={collapsed && isDesktop ? item.label : ''}
-              >
-                <div className={`dashboard-nav-item ${isActive ? 'active' : ''} ${collapsed && isDesktop ? 'justify-center !mx-2 !px-2' : ''}`}>
-                  <Icon size={18} strokeWidth={2} className="shrink-0" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </div>
-              </NavLink>
-            )
-          })}
-        </div>
-      </nav>
-
-      {/* Pinned Settings Item */}
-      <div className="p-2 border-t border-dashboard-border">
-        <NavLink
-          to="/dashboard/settings"
-          onClick={() => setMobileOpen(false)}
-          title={collapsed && isDesktop ? 'Settings' : ''}
-        >
-          <div className={`dashboard-nav-item ${currentPath.startsWith('/dashboard/settings') ? 'active' : ''} ${collapsed && isDesktop ? 'justify-center !mx-2 !px-2' : ''}`}>
-            <Settings size={18} strokeWidth={2} className="shrink-0" />
-            {!collapsed && <span className="truncate">Settings</span>}
-          </div>
-        </NavLink>
-      </div>
-
-      {/* User footer */}
-      <div className="p-3 border-t border-dashboard-border">
-        {/* Avatar */}
-        <div className="flex items-center gap-3 p-2">
-          <div className="dashboard-avatar flex-shrink-0">
-            {initials}
-          </div>
-          {!collapsed && (
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-dashboard-text truncate">{displayName}</p>
-              <p className="text-xs text-dashboard-text-secondary">{roleLabel}</p>
-            </div>
-          )}
-        </div>
-
-        {/* Logout */}
-        {!collapsed && (
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 rounded-lg px-3 py-2 mt-2 text-dashboard-text-secondary hover:bg-dashboard-border-light transition-colors text-sm font-medium"
-          >
-            <LogOut size={16} strokeWidth={2} />
-            <span>Logout</span>
-          </button>
-        )}
-        {collapsed && (
-          <button
-            onClick={handleLogout}
-            title="Logout"
-            className="w-full flex items-center justify-center rounded-lg px-3 py-2 mt-2 text-dashboard-text-secondary hover:bg-dashboard-border-light transition-colors"
-          >
-            <LogOut size={16} strokeWidth={2} />
-          </button>
-        )}
-      </div>
-    </div>
-  )
-
   /* ── Breadcrumb ── */
   const currentItem = navItems.find((item) =>
     item.path === '/dashboard'
@@ -152,7 +163,7 @@ const DashboardLayout = () => {
     <div className={`min-h-screen bg-dashboard-bg text-dashboard-text flex dashboard-layout ${isDark ? 'dark' : 'light'}`}>
 
       {/* ── Desktop Sidebar ── */}
-      <motion.aside
+      <Motion.aside
         onMouseEnter={() => setSidebarHovered(true)}
         onMouseLeave={() => {
           setSidebarHovered(false)
@@ -169,21 +180,32 @@ const DashboardLayout = () => {
         }}
         className="hidden lg:flex flex-col fixed left-0 top-0 bottom-0 z-40 bg-dashboard-card border-r border-dashboard-border overflow-hidden shadow-xs will-change-[width]"
       >
-        <SidebarContent collapsed={!(sidebarOpen || sidebarHovered)} isDesktop={true} />
-      </motion.aside>
+        <SidebarContent
+          collapsed={!(sidebarOpen || sidebarHovered)}
+          isDesktop={true}
+          isDark={isDark}
+          navItems={navItems}
+          currentPath={currentPath}
+          onNavigateItem={() => setMobileOpen(false)}
+          displayName={displayName}
+          roleLabel={roleLabel}
+          initials={initials}
+          onLogout={handleLogout}
+        />
+      </Motion.aside>
 
       {/* ── Mobile Sidebar ── */}
       <AnimatePresence>
         {mobileOpen && (
           <>
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
               className="lg:hidden fixed inset-0 bg-black/40 z-40 backdrop-blur-sm"
             />
-            <motion.aside
+            <Motion.aside
               initial={{ x: -240 }}
               animate={{ x: 0 }}
               exit={{ x: -240 }}
@@ -191,14 +213,25 @@ const DashboardLayout = () => {
               className="lg:hidden fixed left-0 top-0 bottom-0 z-50 bg-dashboard-card border-r border-dashboard-border"
               style={{ width: 240 }}
             >
-              <SidebarContent collapsed={false} isDesktop={false} />
-            </motion.aside>
+              <SidebarContent
+                collapsed={false}
+                isDesktop={false}
+                isDark={isDark}
+                navItems={navItems}
+                currentPath={currentPath}
+                onNavigateItem={() => setMobileOpen(false)}
+                displayName={displayName}
+                roleLabel={roleLabel}
+                initials={initials}
+                onLogout={handleLogout}
+              />
+            </Motion.aside>
           </>
         )}
       </AnimatePresence>
 
       {/* ── Main Content Area ── */}
-      <motion.div
+      <Motion.div
         animate={{
           marginLeft: sidebarOpen || sidebarHovered ? 240 : 64,
         }}
@@ -247,7 +280,7 @@ const DashboardLayout = () => {
             {loading ? <DashboardSkeleton /> : <Outlet />}
           </div>
         </main>
-      </motion.div>
+      </Motion.div>
 
       {/* ── Mobile Content Area ── */}
       <div className="flex-1 flex flex-col lg:hidden min-w-0">

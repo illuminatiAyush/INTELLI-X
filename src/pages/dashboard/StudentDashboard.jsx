@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
 import {
   BookOpen, Trophy, ClipboardCheck, TrendingUp,
   Sparkles, Play, Clock, Activity, Plus, Bell, X, Lock,
@@ -67,8 +67,7 @@ const StudentDashboard = () => {
   const { user } = useAuth()
   const navigate = useNavigate()
 
-  const [notifications, setNotifications] = useState([])
-  const [unreadCount, setUnreadCount] = useState(0)
+  const [readOverrides, setReadOverrides] = useState({})
   const [showNotifications, setShowNotifications] = useState(false)
 
   const { data: studentData, loading } = useAppQuery(
@@ -128,7 +127,7 @@ const StudentDashboard = () => {
 
       const { data: notifies } = await supabase
         .from('notifications')
-        .select('id, title, message, read, created_at')
+        .select('id, title, message, is_read, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(10)
@@ -142,23 +141,23 @@ const StudentDashboard = () => {
         chartData,
         enrolledBatches: batchDetails || [],
         notifications: notifies || [],
-        unreadCount: notifies?.filter(n => !n.read).length || 0,
       }
     },
     { enabled: !!user }
   )
 
-  useEffect(() => {
-    if (studentData?.notifications) {
-      setNotifications(studentData.notifications)
-      setUnreadCount(studentData.unreadCount)
-    }
-  }, [studentData])
+  const notifications = (studentData?.notifications || []).map((n) => ({
+    ...n,
+    is_read: Boolean(n?.is_read ?? n?.read) || Boolean(readOverrides[n.id]),
+  }))
+  const unreadCount = notifications.filter((n) => !n.is_read).length
 
   const markAsRead = async (id) => {
-    await supabase.from('notifications').update({ read: true }).eq('id', id)
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
-    setUnreadCount(prev => Math.max(0, prev - 1))
+    setReadOverrides((prev) => ({ ...prev, [id]: true }))
+    const { error } = await supabase.from('notifications').update({ is_read: true }).eq('id', id)
+    if (error) {
+      await supabase.from('notifications').update({ read: true }).eq('id', id)
+    }
   }
 
   if (loading && !studentData) return <DashboardSkeleton />
@@ -198,7 +197,7 @@ const StudentDashboard = () => {
   /* no batches */
   if (!hasBatches) {
     return (
-      <motion.div
+      <Motion.div
         {...fadeUp()}
         className="flex flex-col items-center justify-center min-h-[60vh] text-center"
       >
@@ -220,7 +219,7 @@ const StudentDashboard = () => {
         >
           <Plus size={14} strokeWidth={2} /> Join your first subject
         </button>
-      </motion.div>
+      </Motion.div>
     )
   }
 
@@ -232,14 +231,11 @@ const StudentDashboard = () => {
     <div className="space-y-8">
 
       {/* ── Page header ── */}
-      <motion.div {...fadeUp()} className="flex items-start justify-between gap-4">
+      <Motion.div {...fadeUp()} className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black tracking-tight mb-1" style={{ color: 'var(--text-primary)' }}>
             {studentRecord.name}
           </h1>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Academic performance &amp; progress
-          </p>
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
@@ -265,7 +261,7 @@ const StudentDashboard = () => {
 
             <AnimatePresence>
               {showNotifications && (
-                <motion.div
+                <Motion.div
                   initial={{ opacity: 0, y: 6, scale: 0.97 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.97 }}
@@ -296,16 +292,16 @@ const StudentDashboard = () => {
                     ) : notifications.map(n => (
                       <div
                         key={n.id}
-                        onClick={() => !n.read && markAsRead(n.id)}
+                        onClick={() => !n.is_read && markAsRead(n.id)}
                         className="px-4 py-3 cursor-pointer transition-colors"
                         style={{
                           borderBottom: '1px solid var(--border-subtle)',
-                          background: n.read ? 'transparent' : 'var(--accent-muted)',
+                          background: n.is_read ? 'transparent' : 'var(--accent-muted)',
                         }}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{n.title}</p>
-                          {!n.read && (
+                          {!n.is_read && (
                             <span className="w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0" style={{ background: 'var(--text-primary)' }} />
                           )}
                         </div>
@@ -316,7 +312,7 @@ const StudentDashboard = () => {
                       </div>
                     ))}
                   </div>
-                </motion.div>
+                </Motion.div>
               )}
             </AnimatePresence>
           </div>
@@ -329,21 +325,21 @@ const StudentDashboard = () => {
             <Plus size={13} strokeWidth={2.5} /> Join Subject
           </button>
         </div>
-      </motion.div>
+      </Motion.div>
 
       {/* ── Stats row ── */}
-      <motion.div {...fadeUp(0.05)} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <Motion.div {...fadeUp(0.05)} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatsCard title="Tests Taken"  value={stats.tests}                icon={BookOpen}      color="blue"   />
         <StatsCard title="Avg Score"    value={`${stats.avgScore}%`}        icon={TrendingUp}    color="emerald"/>
         <StatsCard title="Attendance"   value={`${stats.attendanceRate}%`}  icon={ClipboardCheck} color="indigo"/>
         <StatsCard title="Last Rank"    value={`#${stats.rank}`}            icon={Trophy}        color="amber"  />
-      </motion.div>
+      </Motion.div>
 
       {/* ── Main grid: chart + active tests ── */}
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
 
         {/* Performance chart — 3 cols */}
-        <motion.div
+        <Motion.div
           {...fadeUp(0.1)}
           className="xl:col-span-3 rounded-2xl p-6"
           style={{
@@ -390,10 +386,10 @@ const StudentDashboard = () => {
               </AreaChart>
             </ResponsiveContainer>
           )}
-        </motion.div>
+        </Motion.div>
 
         {/* Active tests — 2 cols */}
-        <motion.div
+        <Motion.div
           {...fadeUp(0.12)}
           className="xl:col-span-2 rounded-2xl p-6 flex flex-col"
           style={{
@@ -474,11 +470,11 @@ const StudentDashboard = () => {
               })}
             </div>
           )}
-        </motion.div>
+        </Motion.div>
       </div>
 
       {/* ── Enrolled subjects ── */}
-      <motion.div {...fadeUp(0.15)}>
+      <Motion.div {...fadeUp(0.15)}>
         <SectionHeader
           title="My subjects"
           action="Manage"
@@ -486,7 +482,7 @@ const StudentDashboard = () => {
         />
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {enrolledBatches.map((batch, i) => (
-            <motion.div
+            <Motion.div
               key={batch.id}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -514,7 +510,7 @@ const StudentDashboard = () => {
               >
                 {batch.subject || 'Subject'}
               </p>
-            </motion.div>
+            </Motion.div>
           ))}
 
           {/* Add more */}
@@ -535,11 +531,11 @@ const StudentDashboard = () => {
             </span>
           </button>
         </div>
-      </motion.div>
+      </Motion.div>
 
       {/* ── Recent results ── */}
       {recentResults.length > 0 && (
-        <motion.div {...fadeUp(0.18)}>
+        <Motion.div {...fadeUp(0.18)}>
           <SectionHeader
             title="Recent results"
             action="View all"
@@ -605,7 +601,7 @@ const StudentDashboard = () => {
               )
             })}
           </div>
-        </motion.div>
+        </Motion.div>
       )}
 
     </div>

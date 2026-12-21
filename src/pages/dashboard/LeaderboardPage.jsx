@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { Trophy, RefreshCw } from 'lucide-react'
 import { Select } from '../../components/ui/FormField'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
-import toast from 'react-hot-toast'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { CardSkeleton } from '../../components/ui/Skeletons'
 import { FALLBACK_BATCHES, FALLBACK_TESTS, FALLBACK_LEADERBOARD } from '../../demo/dashboardMockData'
@@ -155,18 +154,18 @@ const LeaderboardPage = ({ hideHeader = false }) => {
   }, [selectedBatch])
 
   const getRankStyle = (rank, isCurrentUser) => {
-    if (isCurrentUser) return 'bg-white/5 border-white/30 shadow-md'
-    if (rank === 1) return 'bg-[#0a0a0a] border-amber-500/30'
-    if (rank === 2) return 'bg-[#0a0a0a] border-slate-400/30'
-    if (rank === 3) return 'bg-[#0a0a0a] border-orange-600/30'
-    return 'bg-[#0a0a0a] border-gray-200'
+    if (isCurrentUser) return 'bg-lime-500/10 border-lime-500/40 shadow-sm'
+    if (rank === 1) return 'bg-dashboard-card border-amber-500/40'
+    if (rank === 2) return 'bg-dashboard-card border-slate-400/40'
+    if (rank === 3) return 'bg-dashboard-card border-orange-500/40'
+    return 'bg-dashboard-card border-dashboard-border'
   }
 
   const getRankIcon = (rank) => {
     if (rank === 1) return <span className="text-3xl">🥇</span>
     if (rank === 2) return <span className="text-3xl">🥈</span>
     if (rank === 3) return <span className="text-3xl">🥉</span>
-    return <span className="text-sm font-bold opacity-40">#{rank}</span>
+    return <span className="text-sm font-bold text-dashboard-text-muted">#{rank}</span>
   }
 
   const batchOptions = batches.map((b) => ({ value: b.id, label: b.name }))
@@ -176,25 +175,22 @@ const LeaderboardPage = ({ hideHeader = false }) => {
     <div className="space-y-8">
       {!hideHeader && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-gold-500/10 flex items-center justify-center text-gold-500 border border-gold-500/20 shadow-gold-500/5">
-              <Trophy className="w-6 h-6" />
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-amber-500/15 flex items-center justify-center text-amber-500 border border-amber-500/25">
+              <Trophy className="w-5 h-5" />
             </div>
-            <div>
-              <motion.h1 
-                initial={{ opacity: 0, x: -10 }} 
-                animate={{ opacity: 1, x: 0 }} 
-                className="text-3xl font-bold text-dashboard-text tracking-tight"
-              >
-                Leaderboard
-              </motion.h1>
-              <p className="text-gray-600 text-sm mt-1 font-medium">Batch rankings and top performers • Updates in real-time</p>
-            </div>
+            <Motion.h1 
+              initial={{ opacity: 0, x: -10 }} 
+              animate={{ opacity: 1, x: 0 }} 
+              className="text-2xl sm:text-3xl font-bold text-dashboard-text tracking-tight"
+            >
+              Leaderboard
+            </Motion.h1>
           </div>
           <button
             onClick={fetchLeaderboard}
             disabled={refreshing || !selectedTest}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-gray-900 text-sm font-medium transition-all"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-dashboard-card border border-dashboard-border text-dashboard-text-secondary hover:text-dashboard-text text-sm font-medium transition-all"
           >
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
@@ -218,11 +214,11 @@ const LeaderboardPage = ({ hideHeader = false }) => {
       </div>
 
       {!selectedBatch ? (
-        <div className="text-center py-20 bg-dashboard-card/50 rounded-3xl border border-dashed border-dashboard-border">
+        <div className="text-center py-20 bg-dashboard-card/50 rounded-2xl border border-dashed border-dashboard-border">
           <p className="text-dashboard-text-secondary font-medium">Please select a batch to view leaderboard</p>
         </div>
       ) : tests.length === 0 ? (
-        <div className="text-center py-20 bg-dashboard-card/50 rounded-3xl border border-dashed border-dashboard-border">
+        <div className="text-center py-20 bg-dashboard-card/50 rounded-2xl border border-dashed border-dashboard-border">
           <p className="text-dashboard-text-secondary font-medium">No published tests found for this batch</p>
         </div>
       ) : (isInitialLoading || loading) ? (
@@ -230,16 +226,16 @@ const LeaderboardPage = ({ hideHeader = false }) => {
           {[...Array(6)].map((_, i) => <CardSkeleton key={i} />)}
         </div>
       ) : leaderboard.length === 0 ? (
-        <div className="text-center py-20 bg-white/50 rounded-3xl border border-dashed border-gray-200">
-          <Trophy className="w-16 h-16 mx-auto mb-4 text-gray-600 opacity-20" />
-          <p className="text-gray-600 font-medium text-lg">No attempts yet for this test</p>
+        <div className="text-center py-20 bg-dashboard-card rounded-2xl border border-dashed border-dashboard-border">
+          <Trophy className="w-16 h-16 mx-auto mb-4 text-dashboard-text-muted opacity-30" />
+          <p className="text-dashboard-text-secondary font-medium text-lg">No attempts yet for this test</p>
         </div>
       ) : (
         <div className="space-y-4 max-w-4xl">
           {leaderboard.map((entry, i) => {
             const isCurrentUser = role === 'student' && entry.student_id === currentStudentId
             return (
-              <motion.div
+              <Motion.div
                 key={entry.student_id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -252,24 +248,24 @@ const LeaderboardPage = ({ hideHeader = false }) => {
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm sm:text-base font-bold text-gray-900 truncate">{entry.name}</p>
+                      <p className="text-sm sm:text-base font-bold text-dashboard-text truncate">{entry.name}</p>
                       {isCurrentUser && (
-                        <span className="px-2 py-0.5 rounded-full bg-white text-[10px] font-bold text-black uppercase tracking-wider shrink-0">You</span>
+                        <span className="px-2 py-0.5 rounded-md bg-dashboard-primary text-[10px] font-bold text-[var(--dashboard-primary-fg)] uppercase tracking-wider shrink-0">You</span>
                       )}
                     </div>
-                    <p className="text-xs text-gray-600 font-medium mt-0.5 truncate">
+                    <p className="text-xs text-dashboard-text-secondary font-medium mt-0.5 truncate">
                       Scored {entry.totalMarks} out of {entry.totalPossible}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between sm:justify-end sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-200/50">
-                  <span className="sm:hidden text-xs text-gray-600 font-bold uppercase tracking-wider">Score</span>
+                <div className="flex items-center justify-between sm:justify-end sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-dashboard-border">
+                  <span className="sm:hidden text-xs text-dashboard-text-secondary font-bold uppercase tracking-wider">Score</span>
                   <div>
-                    <p className="text-xl sm:text-2xl font-black text-gray-900">{entry.percentage}%</p>
-                    <p className="hidden sm:block text-[10px] uppercase tracking-widest font-bold text-gray-600">score</p>
+                    <p className="text-xl sm:text-2xl font-black text-dashboard-text">{entry.percentage}%</p>
+                    <p className="hidden sm:block text-[10px] uppercase tracking-widest font-bold text-dashboard-text-muted">score</p>
                   </div>
                 </div>
-              </motion.div>
+              </Motion.div>
             )
           })}
         </div>

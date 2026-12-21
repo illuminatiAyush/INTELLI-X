@@ -157,7 +157,28 @@ const parseAndValidateMCQs = async (rawResponse, numQuestions, content, apiKey, 
   return validated
 }
 
-// ... (omitting unchanged helper function tryParseJSON)
+// Robustly parse a JSON array returned from an LLM (handles markdown fences and surrounding prose)
+const tryParseJSON = (raw) => {
+  if (!raw || typeof raw !== 'string') return null
+  try {
+    const cleaned = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim()
+    const direct = JSON.parse(cleaned)
+    if (Array.isArray(direct)) return direct
+  } catch {
+    // Fallback to bracket extraction
+  }
+  try {
+    const start = raw.indexOf('[')
+    const end = raw.lastIndexOf(']')
+    if (start !== -1 && end > start) {
+      const parsed = JSON.parse(raw.slice(start, end + 1))
+      if (Array.isArray(parsed)) return parsed
+    }
+  } catch {
+    // Ignore malformed JSON
+  }
+  return null
+}
 
 // ── AI PERFORMANCE ANALYZER ───────────────────────────────────────────
 export const generateAIFeedback = async (resultData, testData, questions) => {

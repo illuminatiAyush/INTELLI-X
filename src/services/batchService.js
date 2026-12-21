@@ -22,7 +22,7 @@ export const getBatchById = async (id) => {
 export const createBatch = async (batch) => {
   let join_code;
   let success = false;
-  let data, error;
+  let data;
   
   // Try up to 3 times to generate a unique code
   for (let i = 0; i < 3; i++) {

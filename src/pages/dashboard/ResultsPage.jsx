@@ -1,13 +1,11 @@
 import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import { BarChart3 } from 'lucide-react'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
+import { BarChart3, Sparkles, Download, X, AlertTriangle } from 'lucide-react'
 import DataTable from '../../components/ui/DataTable'
 import { Select } from '../../components/ui/FormField'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
 import { supabase } from '../../lib/supabase'
-import { Sparkles, Download, X, AlertTriangle } from 'lucide-react'
-import { AnimatePresence } from 'framer-motion'
 import jsPDF from 'jspdf'
 import toast from 'react-hot-toast'
 import { useAppQuery } from '../../hooks/useAppQuery'
@@ -282,13 +280,13 @@ const ResultsPage = ({ hideHeader = false }) => {
             <BarChart3 className="w-6 h-6" />
           </div>
           <div>
-            <motion.h1 
+            <Motion.h1 
               initial={{ opacity: 0, x: -10 }} 
               animate={{ opacity: 1, x: 0 }} 
               className="text-3xl font-bold text-gray-900 tracking-tight"
             >
               Results & Insights
-            </motion.h1>
+            </Motion.h1>
             <p className="text-gray-600 text-sm mt-1 font-medium">
               {role === 'student' ? 'Your test scores and rankings' : 'View and manage test results across your batches'}
             </p>
@@ -331,7 +329,7 @@ const ResultsPage = ({ hideHeader = false }) => {
       <AnimatePresence>
         {aiModalOpen && selectedResult?.ai_feedback && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -402,7 +400,7 @@ const ResultsPage = ({ hideHeader = false }) => {
                   </div>
                 )}
               </div>
-            </motion.div>
+            </Motion.div>
           </div>
         )}
       </AnimatePresence>

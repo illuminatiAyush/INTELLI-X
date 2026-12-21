@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { Lock, Eye, EyeOff, CheckCircle, AlertCircle } from 'lucide-react'
 import { changePassword } from '../../services/profileService'
 
@@ -61,23 +61,23 @@ const ChangePassword = () => {
   ]
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3 }}
-      className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+      className="dashboard-card"
     >
       <div className="flex items-center gap-2 mb-5">
-        <div className="p-2 rounded-lg bg-red-500/10 text-red-500">
+        <div className="p-2 rounded-lg bg-rose-500/15 text-rose-500">
           <Lock className="w-5 h-5" />
         </div>
-        <h3 className="text-lg font-bold text-gray-900">Change Password</h3>
+        <h3 className="text-lg font-bold text-dashboard-text">Change Password</h3>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
         {fields.map((f) => (
           <div key={f.key} className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wider text-gray-600">
+            <label className="text-xs font-semibold uppercase tracking-wider text-dashboard-text-secondary">
               {f.label}
             </label>
             <div className="relative">
@@ -86,12 +86,12 @@ const ChangePassword = () => {
                 value={form[f.key]}
                 onChange={(e) => handleChange(f.key, e.target.value)}
                 placeholder={f.placeholder}
-                className="w-full px-4 py-3 pr-11 rounded-xl bg-gray-50 border border-gray-200 text-gray-900 text-sm font-medium placeholder:text-gray-600/50 focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/20 transition-all"
+                className="dashboard-input pr-11"
               />
               <button
                 type="button"
                 onClick={() => toggleShow(f.key)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-900 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-dashboard-text-muted hover:text-dashboard-text transition-colors"
               >
                 {showPwd[f.key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -101,12 +101,12 @@ const ChangePassword = () => {
 
         {/* Status message */}
         {status.message && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium ${ status.type === 'success'
-                ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25'
+                : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25'
             }`}
           >
             {status.type === 'success' ? (
@@ -115,17 +115,17 @@ const ChangePassword = () => {
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
             )}
             {status.message}
-          </motion.div>
+          </Motion.div>
         )}
 
         <button
           type="submit"
           disabled={submitting}
-          className="px-6 py-3 rounded-xl bg-white hover:bg-gray-200 text-black text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98]"
+          className="dashboard-btn-primary text-sm"
         >
           {submitting ? (
             <span className="flex items-center gap-2">
-              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <span className="w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" />
               Updating…
             </span>
           ) : (
@@ -133,7 +133,7 @@ const ChangePassword = () => {
           )}
         </button>
       </form>
-    </motion.div>
+    </Motion.div>
   )
 }
 

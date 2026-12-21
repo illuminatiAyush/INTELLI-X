@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { Users, Layers, ShieldAlert, TrendingUp, Activity, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import StatsCard from '../../components/ui/StatsCard'
@@ -62,28 +62,25 @@ const MasterAdminDashboard = () => {
     <div className="space-y-8">
 
       {/* ── Header ── */}
-      <motion.div {...fadeUp()}>
+      <Motion.div {...fadeUp()}>
         <h1 className="text-2xl font-black tracking-tight mb-1" style={{ color: 'var(--text-primary)' }}>
           Master dashboard
         </h1>
-        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-          Global platform health and system statistics
-        </p>
-      </motion.div>
+      </Motion.div>
 
       {/* ── Stats ── */}
-      <motion.div {...fadeUp(0.05)} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <Motion.div {...fadeUp(0.05)} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatsCard title="Institutes"    value={institutes}    icon={Layers}      color="purple"  />
         <StatsCard title="Platform Users" value={totalUsers}   icon={Users}       color="blue"    />
         <StatsCard title="Active Admins" value={activeAdmins}  icon={ShieldAlert} color="amber"   />
         <StatsCard title="System Status" value="Healthy"       icon={TrendingUp}  color="emerald" />
-      </motion.div>
+      </Motion.div>
 
       {/* ── System health + Activity ── */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
 
         {/* System health */}
-        <motion.div
+        <Motion.div
           {...fadeUp(0.1)}
           className="rounded-2xl p-6"
           style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)' }}
@@ -104,10 +101,10 @@ const MasterAdminDashboard = () => {
               </div>
             ))}
           </div>
-        </motion.div>
+        </Motion.div>
 
         {/* Platform activity */}
-        <motion.div
+        <Motion.div
           {...fadeUp(0.12)}
           className="rounded-2xl p-6 flex flex-col"
           style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)' }}
@@ -124,11 +121,11 @@ const MasterAdminDashboard = () => {
               Detailed activity logs coming soon
             </p>
           </div>
-        </motion.div>
+        </Motion.div>
       </div>
 
       {/* ── Quick access ── */}
-      <motion.div {...fadeUp(0.15)}>
+      <Motion.div {...fadeUp(0.15)}>
         <SectionHeader title="Quick access" />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
@@ -155,7 +152,7 @@ const MasterAdminDashboard = () => {
             </button>
           ))}
         </div>
-      </motion.div>
+      </Motion.div>
 
     </div>
   )

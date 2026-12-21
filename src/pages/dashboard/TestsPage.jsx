@@ -1,17 +1,15 @@
 import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { Plus, FileText, Trash2, Search, ListOrdered, Sparkles, Brain, Clock, CheckCircle2, FileDown, AlertTriangle, Trophy, BarChart3, ChevronLeft, Play, Lock } from 'lucide-react'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import DataTable from '../../components/ui/DataTable'
 import Modal from '../../components/ui/Modal'
 import { Input, Select } from '../../components/ui/FormField'
-import { getTests, createTest, deleteTest } from '../../services/testService'
+import { createTest, deleteTest } from '../../services/testService'
 import { getResultsByTest, upsertResults } from '../../services/resultService'
 import { getStudentsByBatch } from '../../services/studentService'
-import { getBatches } from '../../services/batchService'
 import { useAuth } from '../../context/AuthContext'
-import { useTheme } from '../../context/ThemeContext'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 import AITestCreatorModal from '../../components/teacher/AITestCreatorModal'
@@ -25,7 +23,6 @@ import ActiveTestsPage from './ActiveTestsPage'
 
 const TestManagement = () => {
   const { user, role } = useAuth()
-  const { isDark } = useTheme()
   const { data: testsData, loading: testsLoading, refetch: refetchTests } = useAppQuery(`tests-${role}-${user?.id}`, async () => {
     if (!user) return { tests: [], batches: [] }
     
@@ -90,7 +87,7 @@ const TestManagement = () => {
     if (!user) return
     const channel = supabase
       .channel('tests-updates')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tests' }, payload => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tests' }, () => {
         fetchData()
       })
       .subscribe()
@@ -441,8 +438,8 @@ const TestManagement = () => {
     return (
       <div className="space-y-6">
         <div>
-          <motion.h1 initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
-            className="text-3xl font-bold text-dashboard-text tracking-tight">Tests &amp; Results</motion.h1>
+          <Motion.h1 initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
+            className="text-3xl font-bold text-dashboard-text tracking-tight">Tests &amp; Results</Motion.h1>
           <p className="text-dashboard-text-secondary text-sm mt-1 font-medium">View and download test result reports</p>
         </div>
 
@@ -569,13 +566,13 @@ const TestManagement = () => {
             <FileText className="w-6 h-6" />
           </div>
           <div>
-            <motion.h1 
+            <Motion.h1 
               initial={{ opacity: 0, x: -10 }} 
               animate={{ opacity: 1, x: 0 }} 
               className="text-3xl font-bold text-dashboard-text tracking-tight"
             >
               Tests & Results
-            </motion.h1>
+            </Motion.h1>
             <p className="text-dashboard-text-secondary text-sm mt-1 font-medium">{tests.length} tests conducted</p>
           </div>
         </div>
@@ -592,22 +589,22 @@ const TestManagement = () => {
           </div>
           {canManage && (
             <>
-              <motion.button
+              <Motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setAiModalOpen(true)}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-dashboard-primary text-white hover:opacity-90 text-sm font-bold active:scale-95 transition-all shadow-sm"
               >
                 <Brain className="w-5 h-5 font-bold" /> Create AI Test
-              </motion.button>
-              <motion.button
+              </Motion.button>
+              <Motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setModalOpen(true)}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-dashboard-card border border-dashboard-border text-dashboard-text text-sm font-semibold hover:bg-dashboard-border-light transition-all"
               >
                 <Plus className="w-5 h-5" /> Manual Test
-              </motion.button>
+              </Motion.button>
             </>
           )}
         </div>
@@ -654,21 +651,21 @@ const TestManagement = () => {
           </div>
           <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
             {testStudents.length === 0 ? (
-              <div className="text-center py-12 text-gray-600">
+              <div className="text-center py-12 text-dashboard-text-secondary">
                 <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
                 <p>No students in this batch</p>
               </div>
             ) : (
-              testStudents.map((student, idx) => (
-                <div key={student.id} className="flex items-center justify-between px-5 py-3 rounded-xl bg-white border border-gray-200 hover:border-gray-300 transition-all">
+              testStudents.map((student) => (
+                <div key={student.id} className="flex items-center justify-between px-5 py-3 rounded-xl bg-dashboard-bg border border-dashboard-border transition-all">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-semibold text-gray-700 border border-gray-200">
+                    <div className="w-8 h-8 rounded-lg bg-dashboard-border-light flex items-center justify-center text-xs font-semibold text-dashboard-text border border-dashboard-border">
                       {student.name.charAt(0).toUpperCase()}
                     </div>
-                    <span className="text-sm font-semibold text-gray-900">{student.name}</span>
+                    <span className="text-sm font-semibold text-dashboard-text">{student.name}</span>
                   </div>
                   {role === 'admin' ? (
-                    <span className="w-24 px-4 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-900 text-sm text-center font-bold inline-block">
+                    <span className="w-24 px-4 py-2 rounded-lg bg-dashboard-card border border-dashboard-border text-dashboard-text text-sm text-center font-bold inline-block">
                       {marks[student.id] !== undefined && marks[student.id] !== '' ? `${marks[student.id]} / ${selectedTest?.total_marks}` : '-'}
                     </span>
                   ) : (
@@ -746,7 +743,7 @@ const TestsPage = () => {
               {tab.label}
             </div>
             {activeTab === tab.id && (
-              <motion.div 
+              <Motion.div 
                 layoutId="activeTabTest"
                 className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"
               />

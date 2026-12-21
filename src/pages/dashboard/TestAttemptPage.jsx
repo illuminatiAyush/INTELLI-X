@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { Clock, ChevronLeft, ChevronRight, AlertTriangle, CheckCircle2, Send, Shield, Sparkles } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
@@ -432,7 +432,9 @@ const TestAttemptPage = () => {
         if (freshTest?.end_time && new Date(freshTest.end_time) <= new Date()) {
           handleSubmit(true, 'teacher_stop')
         }
-      } catch {}
+      } catch {
+        // Ignore transient polling errors
+      }
     }, 30000)
 
     return () => {
@@ -492,7 +494,7 @@ const TestAttemptPage = () => {
     const pct = total ? Math.round((score / total) * 100) : 0
 
     return (
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         className="max-w-lg mx-auto py-12"
@@ -534,7 +536,7 @@ const TestAttemptPage = () => {
             Back to Dashboard
           </button>
         </div>
-      </motion.div>
+      </Motion.div>
     )
   }
 
@@ -608,7 +610,7 @@ const TestAttemptPage = () => {
       </div>
 
       {/* Question Card */}
-      <motion.div
+      <Motion.div
         key={currentQuestion}
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
@@ -677,7 +679,7 @@ const TestAttemptPage = () => {
             </button>
           )}
         </div>
-      </motion.div>
+      </Motion.div>
 
       {/* Safety Banner */}
       <div className="mt-6 flex items-center justify-center gap-3 py-4 rounded-2xl bg-amber-500/5 border border-amber-500/10">
