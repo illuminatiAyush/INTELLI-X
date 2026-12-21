@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { ThemeProvider } from './context/ThemeContext'
 import { Agentation } from 'agentation'
@@ -8,30 +8,33 @@ import { AuthProvider } from './context/AuthContext'
 import Toast from './components/ui/Toast'
 import ErrorBoundary from './components/ErrorBoundary'
 import LandingPage from './pages/LandingPage'
+import { lazyWithRetry, registerChunkPreloadListener } from './utils/chunkRecovery'
 
-// Route-level code splitting for dashboard modules (keeps initial bundle minimal)
-const DashboardLayout = lazy(() => import('./components/dashboard/DashboardLayout'))
-const DashboardHome = lazy(() => import('./pages/dashboard/DashboardHome'))
-const InstitutesPage = lazy(() => import('./pages/dashboard/InstitutesPage'))
-const TeachersPage = lazy(() => import('./pages/dashboard/TeachersPage'))
-const StudentsPage = lazy(() => import('./pages/dashboard/StudentsPage'))
-const BatchesPage = lazy(() => import('./pages/dashboard/BatchesPage'))
-const AttendancePage = lazy(() => import('./pages/dashboard/AttendancePage'))
-const TestsPage = lazy(() => import('./pages/dashboard/TestsPage'))
-const ResultsPage = lazy(() => import('./pages/dashboard/ResultsPage'))
-const LeaderboardPage = lazy(() => import('./pages/dashboard/LeaderboardPage'))
-const MaterialsPage = lazy(() => import('./pages/dashboard/MaterialsPage'))
-const AnalyticsPage = lazy(() => import('./pages/dashboard/AnalyticsPage'))
-const SubscriptionsPage = lazy(() => import('./pages/dashboard/SubscriptionsPage'))
-const SettingsPage = lazy(() => import('./pages/dashboard/SettingsPage'))
-const LogsPage = lazy(() => import('./pages/dashboard/LogsPage'))
-const ProfilePage = lazy(() => import('./pages/dashboard/ProfilePage'))
-const JoinBatch = lazy(() => import('./pages/dashboard/JoinBatch'))
-const ActiveTestsPage = lazy(() => import('./pages/dashboard/ActiveTestsPage'))
-const TestAttemptPage = lazy(() => import('./pages/dashboard/TestAttemptPage'))
-const LecturesPage = lazy(() => import('./pages/dashboard/LecturesPage'))
-const NoticesPage = lazy(() => import('./pages/dashboard/NoticesPage'))
-const IntelliXDemo = lazy(() => import('./demo/IntelliXDemo'))
+registerChunkPreloadListener()
+
+// Route-level code splitting with automatic recovery for stale deployment chunks
+const DashboardLayout = lazyWithRetry(() => import('./components/dashboard/DashboardLayout'))
+const DashboardHome = lazyWithRetry(() => import('./pages/dashboard/DashboardHome'))
+const InstitutesPage = lazyWithRetry(() => import('./pages/dashboard/InstitutesPage'))
+const TeachersPage = lazyWithRetry(() => import('./pages/dashboard/TeachersPage'))
+const StudentsPage = lazyWithRetry(() => import('./pages/dashboard/StudentsPage'))
+const BatchesPage = lazyWithRetry(() => import('./pages/dashboard/BatchesPage'))
+const AttendancePage = lazyWithRetry(() => import('./pages/dashboard/AttendancePage'))
+const TestsPage = lazyWithRetry(() => import('./pages/dashboard/TestsPage'))
+const ResultsPage = lazyWithRetry(() => import('./pages/dashboard/ResultsPage'))
+const LeaderboardPage = lazyWithRetry(() => import('./pages/dashboard/LeaderboardPage'))
+const MaterialsPage = lazyWithRetry(() => import('./pages/dashboard/MaterialsPage'))
+const AnalyticsPage = lazyWithRetry(() => import('./pages/dashboard/AnalyticsPage'))
+const SubscriptionsPage = lazyWithRetry(() => import('./pages/dashboard/SubscriptionsPage'))
+const SettingsPage = lazyWithRetry(() => import('./pages/dashboard/SettingsPage'))
+const LogsPage = lazyWithRetry(() => import('./pages/dashboard/LogsPage'))
+const ProfilePage = lazyWithRetry(() => import('./pages/dashboard/ProfilePage'))
+const JoinBatch = lazyWithRetry(() => import('./pages/dashboard/JoinBatch'))
+const ActiveTestsPage = lazyWithRetry(() => import('./pages/dashboard/ActiveTestsPage'))
+const TestAttemptPage = lazyWithRetry(() => import('./pages/dashboard/TestAttemptPage'))
+const LecturesPage = lazyWithRetry(() => import('./pages/dashboard/LecturesPage'))
+const NoticesPage = lazyWithRetry(() => import('./pages/dashboard/NoticesPage'))
+const IntelliXDemo = lazyWithRetry(() => import('./demo/IntelliXDemo'))
 
 const RouteLoader = () => (
   <div className="min-h-[60vh] flex items-center justify-center">

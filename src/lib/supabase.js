@@ -13,5 +13,16 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 export const supabase = supabaseUrl && supabaseAnonKey
-  ? createClient(supabaseUrl, supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey, {
+      realtime: {
+        params: {
+          eventsPerSecond: 2,
+        },
+        heartbeatIntervalMs: 30000,
+        reconnectAfterMs: (tries) => {
+          if (tries <= 3) return [5000, 15000, 30000][tries - 1]
+          return 300000
+        },
+      },
+    })
   : null

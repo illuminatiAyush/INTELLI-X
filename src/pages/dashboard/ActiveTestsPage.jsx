@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion as Motion } from 'framer-motion'
 import { FileText, Clock, CheckCircle2, Lock, Play, Trophy, Sparkles } from 'lucide-react'
@@ -50,22 +50,27 @@ const ActiveTestsPage = ({ hideHeader = false }) => {
   const results = pageData?.results || {}
   const loading = pageLoading && !pageData
 
-  const fetchTests = () => refetchPage()
+  const fetchTestsRef = useRef(refetchPage)
+  const userId = user?.id
+
+  useEffect(() => {
+    fetchTestsRef.current = refetchPage
+  }, [refetchPage])
 
   // Realtime updates for tests
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     const channel = supabase
-      .channel('student-tests-updates')
+      .channel(`student-tests-updates-${userId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tests' }, () => {
         // Refetch whenever there's an update (e.g. test added or ended)
-        fetchTests()
+        fetchTestsRef.current()
       })
       .subscribe()
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [user])
+  }, [userId])
 
   const now = new Date()
 

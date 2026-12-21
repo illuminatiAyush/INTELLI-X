@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion as Motion } from 'framer-motion'
 import { Plus, FileText, Trash2, Search, ListOrdered, Sparkles, Brain, Clock, CheckCircle2, FileDown, AlertTriangle, Trophy, BarChart3, ChevronLeft, Play, Lock } from 'lucide-react'
 import jsPDF from 'jspdf'
@@ -79,22 +79,30 @@ const TestManagement = () => {
   const [aiModalOpen, setAiModalOpen] = useState(false)
 
   const fetchData = () => refetchTests()
+  const fetchDataRef = useRef(refetchTests)
+  const userId = user?.id
 
-  useEffect(() => { fetchData() }, [])
+  useEffect(() => {
+    fetchDataRef.current = refetchTests
+  }, [refetchTests])
+
+  useEffect(() => {
+    fetchDataRef.current()
+  }, [])
 
   // Realtime updates for tests
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     const channel = supabase
-      .channel('tests-updates')
+      .channel(`tests-updates-${userId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tests' }, () => {
-        fetchData()
+        fetchDataRef.current()
       })
       .subscribe()
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [user])
+  }, [userId])
 
   const handleCreateTest = async () => {
     if (!form.title.trim() || !form.batch_id) return

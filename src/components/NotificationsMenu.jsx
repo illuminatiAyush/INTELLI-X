@@ -15,12 +15,14 @@ const NotificationsMenu = () => {
   const menuRef = useRef(null)
   const shownNotificationsRef = useRef(new Set()) // Track notifications that have already been shown as toasts
 
+  const userId = user?.id
+
   const fetchNotifications = useCallback(async () => {
-    if (!user) return
+    if (!userId) return
     const { data } = await supabase
       .from('notifications')
       .select('*')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(20)
 
@@ -33,10 +35,10 @@ const NotificationsMenu = () => {
         shownNotificationsRef.current.add(notification.id)
       })
     }
-  }, [user])
+  }, [userId])
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
 
     const timer = setTimeout(() => {
       fetchNotifications()
@@ -46,7 +48,7 @@ const NotificationsMenu = () => {
       const { data } = await supabase
         .from('notifications')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(20)
 
@@ -105,12 +107,12 @@ const NotificationsMenu = () => {
     const poll = setInterval(checkForNew, 5000)
 
     const subscription = supabase
-      .channel(`notifications-${user.id}`)
+      .channel(`notifications-${userId}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'notifications',
-        filter: `user_id=eq.${user.id}`
+        filter: `user_id=eq.${userId}`
       }, payload => {
         const newNotification = payload.new
         
@@ -164,7 +166,7 @@ const NotificationsMenu = () => {
       supabase.removeChannel(subscription)
       clearInterval(poll)
     }
-  }, [user, fetchNotifications])
+  }, [userId, fetchNotifications])
 
   useEffect(() => {
     const handleClickOutside = (event) => {

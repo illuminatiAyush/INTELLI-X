@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { Plus, Video, Calendar, Clock, History, AlertCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -78,31 +78,36 @@ const LecturesPage = ({ hideHeader = false }) => {
   }, [profile, role, user])
 
   // Realtime subscription — force refetch on any change
+  const refetchRef = useRef(refetch)
+  const profileId = profile?.id
+  const userId = user?.id
+
   useEffect(() => {
-    if (!profile) return
+    refetchRef.current = refetch
+  }, [refetch])
+
+  useEffect(() => {
+    if (!profileId || !userId) return
 
     const channel = supabase
-      .channel(`lecture-changes-${user?.id}`)
+      .channel(`lecture-changes-${userId}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'lecture_sessions' },
-        (payload) => {
-          console.log('Realtime lecture change:', payload)
-          refetch()
+        () => {
+          refetchRef.current()
         }
       )
-      .subscribe((status) => {
-        console.log('Realtime subscription status:', status)
-      })
+      .subscribe()
 
     // Also poll every 15 seconds as fallback
-    const poll = setInterval(() => refetch(), 15000)
+    const poll = setInterval(() => refetchRef.current(), 15000)
 
     return () => {
       supabase.removeChannel(channel)
       clearInterval(poll)
     }
-  }, [profile, user?.id, refetch])
+  }, [profileId, userId])
 
   const handleCreateLecture = async (e) => {
     e.preventDefault()

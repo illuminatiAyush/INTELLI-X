@@ -94,13 +94,14 @@ export const AuthProvider = ({ children }) => {
   }
 
   useEffect(() => {
-    if (!user?.id) return
+    const userId = user?.id
+    if (!userId) return
 
     const channel = supabase
-      .channel('profile-realtime')
+      .channel(`profile-realtime-${userId}`)
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
+        { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` },
         (payload) => {
           if (payload.new) {
             setProfile(payload.new)
