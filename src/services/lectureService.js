@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { isValidUuid, filterValidUuids } from '../utils/uuid'
 
 export const fetchLectures = async (filters = {}) => {
   let query = supabase
@@ -6,19 +7,26 @@ export const fetchLectures = async (filters = {}) => {
     .select('id, title, status, batch_id, teacher_profile_id, created_by, scheduled_at, start_time, end_time, institute_id, batches(name)')
     .order('id', { ascending: false })
 
-  if (filters.batch_ids?.length) query = query.in('batch_id', filters.batch_ids)
-  if (filters.teacher_profile_id) query = query.eq('teacher_profile_id', filters.teacher_profile_id)
+  if (filters.batch_ids) {
+    const validBatchIds = filterValidUuids(filters.batch_ids)
+    if (validBatchIds.length === 0) return []
+    query = query.in('batch_id', validBatchIds)
+  }
+  if (filters.teacher_profile_id) {
+    if (!isValidUuid(filters.teacher_profile_id)) return []
+    query = query.eq('teacher_profile_id', filters.teacher_profile_id)
+  }
 
   const { data, error } = await query
   if (error) {
     console.error('fetchLectures error:', error)
     throw error
   }
-  console.log('Lectures fetched:', data?.length, data)
   return data || []
 }
 
 export const fetchLectureById = async (id) => {
+  if (!isValidUuid(id)) return null
   const { data, error } = await supabase
     .from('lecture_sessions')
     .select('id, title, status, batch_id, teacher_profile_id, created_by, scheduled_at, start_time, end_time, institute_id, batches(name)')
@@ -80,6 +88,7 @@ export const createLecture = async (lectureData) => {
 }
 
 export const updateLectureStatus = async (id, status) => {
+  if (!isValidUuid(id)) return { id, status }
   const updateData = { status }
 
   const { data, error } = await supabase

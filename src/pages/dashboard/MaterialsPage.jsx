@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { FALLBACK_MATERIALS, FALLBACK_BATCHES, mergeWithMock } from '../../demo/dashboardMockData'
+import { isValidUuid } from '../../utils/uuid'
 
 const MaterialsPage = () => {
   const { user, role } = useAuth()
@@ -90,6 +91,10 @@ const MaterialsPage = () => {
     const file = selectedFile || fileRef.current?.files?.[0]
     if (!file || !title.trim() || !uploadBatch) {
       alert('Please fill in title, select a batch, and choose a file.')
+      return
+    }
+    if (!isValidUuid(uploadBatch)) {
+      toast.error('Please pick a live batch created in Batches tab to upload files.')
       return
     }
     setUploading(true)

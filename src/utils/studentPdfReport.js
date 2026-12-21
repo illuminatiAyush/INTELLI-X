@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { apiFetchBlob } from '../lib/api'
+import { isValidUuid } from './uuid'
 
 /**
  * Download an individual student's in-depth PDF report.
@@ -17,7 +18,7 @@ export async function downloadStudentPdfReport({
   instituteName = 'Eskolaria Academy',
 }) {
   // 1. Try backend ReportLab PDF endpoint when studentId is a valid backend UUID
-  if (studentId) {
+  if (isValidUuid(studentId)) {
     try {
       const blob = await apiFetchBlob(`/reports/students/${studentId}/pdf`)
       if (blob && blob.size > 200) {

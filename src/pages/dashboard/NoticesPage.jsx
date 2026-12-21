@@ -14,6 +14,7 @@ import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 import { FALLBACK_NOTICES, FALLBACK_BATCHES, mergeWithMock } from '../../demo/dashboardMockData'
+import { isValidUuid } from '../../utils/uuid'
 
 const NoticesPage = () => {
   const { role, profile } = useAuth()
@@ -112,7 +113,7 @@ const NoticesPage = () => {
           .from('notices')
           .insert({
             institute_id: profile.institute_id,
-            batch_id: form.batchId === 'all' ? null : form.batchId,
+            batch_id: form.batchId === 'all' || !isValidUuid(form.batchId) ? null : form.batchId,
             title: form.title.trim(),
             content: form.content.trim(),
             is_urgent: form.urgent,

@@ -1,16 +1,19 @@
 import { supabase } from '../lib/supabase'
+import { isValidUuid, filterValidUuids } from '../utils/uuid'
 
 export const getMaterials = async (batchIdOrIds) => {
   let query = supabase
     .from('materials')
     .select('*, batches(name), profiles:uploaded_by(first_name, last_name)')
     .order('created_at', { ascending: false })
-  
+
   if (batchIdOrIds) {
     if (Array.isArray(batchIdOrIds)) {
-      if (batchIdOrIds.length === 0) return []
-      query = query.in('batch_id', batchIdOrIds)
+      const validIds = filterValidUuids(batchIdOrIds)
+      if (validIds.length === 0) return []
+      query = query.in('batch_id', validIds)
     } else {
+      if (!isValidUuid(batchIdOrIds)) return []
       query = query.eq('batch_id', batchIdOrIds)
     }
   }
@@ -87,6 +90,7 @@ export const uploadMaterial = async (file, batchId, title, userId) => {
 }
 
 export const deleteMaterial = async (id, fileUrl) => {
+  if (!isValidUuid(id)) return
   // Extract path from URL to delete from storage
   try {
     const url = new URL(fileUrl)

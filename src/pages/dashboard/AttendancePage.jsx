@@ -19,6 +19,7 @@ import { supabase } from '../../lib/supabase'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton, CardSkeleton } from '../../components/ui/Skeletons'
 import { FALLBACK_ATTENDANCE_SUBJECTS, FALLBACK_BATCHES, FALLBACK_STUDENTS, FALLBACK_LECTURES, mergeWithMock } from '../../demo/dashboardMockData'
+import { isValidUuid } from '../../utils/uuid'
 import { downloadStudentPdfReport } from '../../utils/studentPdfReport'
 
 // ─── Student view: enrolled subjects + date-wise attendance ─────────────────
@@ -306,6 +307,13 @@ const AdminAttendanceView = ({ user, role }) => {
   useEffect(() => {
     if (!selectedBatch) return
     const loadLectures = async () => {
+      const fallbackBatchLectures = FALLBACK_LECTURES.filter((l) => l.batch_id === selectedBatch)
+      const mockLectures = fallbackBatchLectures.length > 0 ? fallbackBatchLectures : FALLBACK_LECTURES.slice(0, 6)
+      if (!isValidUuid(selectedBatch)) {
+        setLectures(mockLectures)
+        setSelectedLecture(mockLectures[0]?.id || '')
+        return
+      }
       try {
         const { data } = await supabase
           .from('lecture_sessions')
@@ -313,13 +321,10 @@ const AdminAttendanceView = ({ user, role }) => {
           .eq('batch_id', selectedBatch)
           .order('id', { ascending: false })
           .limit(15)
-        const fallbackBatchLectures = FALLBACK_LECTURES.filter((l) => l.batch_id === selectedBatch)
-        const mockLectures = fallbackBatchLectures.length > 0 ? fallbackBatchLectures : FALLBACK_LECTURES.slice(0, 6)
         const list = (data && data.length > 0) ? data : mockLectures
         setLectures(list)
         setSelectedLecture(list[0]?.id || '')
       } catch {
-        const mockLectures = FALLBACK_LECTURES.slice(0, 6)
         setLectures(mockLectures)
         setSelectedLecture(mockLectures[0]?.id || '')
       }
@@ -332,11 +337,17 @@ const AdminAttendanceView = ({ user, role }) => {
     const fetchStudentsAndAttendance = async () => {
       setLoading(true)
       try {
-        const [studentList, attendanceList] = await Promise.all([
-          getStudentsByBatch(selectedBatch),
-          getAttendanceByBatchAndDate(selectedBatch, selectedDate),
-        ])
-        const effectiveStudents = (studentList && studentList.length > 0) ? studentList : FALLBACK_STUDENTS
+        const [studentList, attendanceList] = isValidUuid(selectedBatch)
+          ? await Promise.all([
+              getStudentsByBatch(selectedBatch),
+              getAttendanceByBatchAndDate(selectedBatch, selectedDate),
+            ])
+          : [[], []]
+        const batchDemoStudents = FALLBACK_STUDENTS.filter((s) =>
+          s.batch_students?.some((bs) => bs.batches?.id === selectedBatch)
+        )
+        const fallbackPool = batchDemoStudents.length >= 4 ? batchDemoStudents : FALLBACK_STUDENTS.slice(0, 14)
+        const effectiveStudents = (studentList && studentList.length > 0) ? studentList : fallbackPool
         setStudents(effectiveStudents)
         const map = {}
         const existingCount = (attendanceList || []).length
@@ -382,10 +393,21 @@ const AdminAttendanceView = ({ user, role }) => {
     }
     setSaving(true)
     try {
-      const records = students.map((s) => ({
+      const validBatch = isValidUuid(selectedBatch)
+      const validStudents = students.filter((s) => isValidUuid(s.profile_id || s.id))
+      if (!validBatch || validStudents.length === 0) {
+        setSaved(true)
+        setHasExistingAttendance(true)
+        toast.success('Sample batch attendance saved!')
+        setEditReason('')
+        return
+      }
+
+      const validLectureId = isValidUuid(selectedLecture) ? selectedLecture : null
+      const records = validStudents.map((s) => ({
         student_id: s.profile_id || s.id,
         batch_id: selectedBatch,
-        ...(selectedLecture && { lecture_id: selectedLecture }),
+        ...(validLectureId && { lecture_id: validLectureId }),
         date: selectedDate,
         status: attendance[s.profile_id || s.id] || 'present',
       }))
@@ -394,16 +416,20 @@ const AdminAttendanceView = ({ user, role }) => {
       // Record traceable edit entry in Supabase if attendance_audit_logs table is present
       if (hasExistingAttendance) {
         try {
-          const auditRows = students.map((s) => ({
-            institute_id: s.institute_id || user?.user_metadata?.institute_id,
-            lecture_id: selectedLecture || null,
-            student_id: s.id,
-            editor_id: user?.id,
-            editor_name: user?.user_metadata?.full_name || user?.email || 'Faculty',
-            new_status: attendance[s.profile_id || s.id] || 'present',
-            reason: editReason.trim(),
-          }))
-          await supabase.from('attendance_audit_logs').insert(auditRows)
+          const auditRows = validStudents
+            .filter((s) => isValidUuid(s.id))
+            .map((s) => ({
+              institute_id: s.institute_id || user?.user_metadata?.institute_id,
+              lecture_id: validLectureId,
+              student_id: s.id,
+              editor_id: user?.id,
+              editor_name: user?.user_metadata?.full_name || user?.email || 'Faculty',
+              new_status: attendance[s.profile_id || s.id] || 'present',
+              reason: editReason.trim(),
+            }))
+          if (auditRows.length > 0) {
+            await supabase.from('attendance_audit_logs').insert(auditRows)
+          }
         } catch {
           // Graceful no-op if audit table migration is pending on remote DB
         }

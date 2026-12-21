@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton } from '../../components/ui/Skeletons'
 import { FALLBACK_TEACHERS, mergeWithMock } from '../../demo/dashboardMockData'
+import { isValidUuid } from '../../utils/uuid'
 
 const TeachersPage = ({ hideHeader = false }) => {
   const { profile } = useAuth()
@@ -37,6 +38,12 @@ const TeachersPage = ({ hideHeader = false }) => {
     setSubmitting(true)
     try {
       if (editingTeacher) {
+        if (!isValidUuid(editingTeacher.id)) {
+          setShowModal(false)
+          setEditingTeacher(null)
+          alert(`Sample faculty "${formData.name}" updated locally!`)
+          return
+        }
         // Edit mode: update only name and subject directly on teachers table
         const { error } = await supabase
           .from('teachers')
@@ -103,7 +110,10 @@ const TeachersPage = ({ hideHeader = false }) => {
   }
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to remove this teacher?')) return
-    
+    if (!isValidUuid(id)) {
+      alert('Sample faculty record cannot be permanently deleted.')
+      return
+    }
     try {
       const { error } = await supabase.from('teachers').delete().eq('id', id)
       if (error) throw error

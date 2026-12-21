@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { isValidUuid } from '../utils/uuid'
 
 export const getTests = async () => {
   const { data, error } = await supabase
@@ -10,6 +11,7 @@ export const getTests = async () => {
 }
 
 export const getTestsByBatch = async (batchId) => {
+  if (!isValidUuid(batchId)) return []
   const { data, error } = await supabase
     .from('tests')
     .select('*')
@@ -59,6 +61,7 @@ export const createTest = async (test) => {
 }
 
 export const updateTest = async (id, updates) => {
+  if (!isValidUuid(id)) return { id, ...updates }
   const { data, error } = await supabase
     .from('tests')
     .update(updates)
@@ -70,6 +73,7 @@ export const updateTest = async (id, updates) => {
 }
 
 export const deleteTest = async (id) => {
+  if (!isValidUuid(id)) return
   const { error } = await supabase.from('tests').delete().eq('id', id)
   if (error) throw error
 }

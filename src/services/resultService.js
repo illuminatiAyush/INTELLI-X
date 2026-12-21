@@ -1,6 +1,8 @@
 import { supabase } from '../lib/supabase'
+import { isValidUuid } from '../utils/uuid'
 
 export const getResultsByTest = async (testId) => {
+  if (!isValidUuid(testId)) return []
   const { data, error } = await supabase
     .from('results')
     .select('*, students(name, email), tests(total_marks)')
@@ -11,6 +13,7 @@ export const getResultsByTest = async (testId) => {
 }
 
 export const getResultsByStudent = async (studentId) => {
+  if (!isValidUuid(studentId)) return []
   const { data, error } = await supabase
     .from('results')
     .select('*, tests(title, total_marks, date)')
@@ -21,20 +24,24 @@ export const getResultsByStudent = async (studentId) => {
 }
 
 export const upsertResults = async (results) => {
+  const validResults = (results || []).filter(
+    (r) => isValidUuid(r.student_id) && isValidUuid(r.test_id)
+  )
+  if (validResults.length === 0) return results
   const { data, error } = await supabase
     .from('results')
-    .upsert(results, { onConflict: 'student_id,test_id' })
+    .upsert(validResults, { onConflict: 'student_id,test_id' })
     .select('*, tests(title)')
   
   if (error) throw error
 
   // Notify students whose results were updated
-  if (results && results.length > 0) {
+  if (validResults.length > 0) {
     try {
-      const testId = results[0].test_id
+      const testId = validResults[0].test_id
       const { data: testData } = await supabase.from('tests').select('title, institute_id').eq('id', testId).single()
       
-      const notifications = results.map(r => ({
+      const notifications = validResults.map(r => ({
         user_id: r.student_id,
         title: 'Results Published',
         message: `Your results for "${testData?.title || 'Test'}" are now available.`,
@@ -55,7 +62,7 @@ export const upsertResults = async (results) => {
 
 // PART 1, 2, 3: Fetch Data for Leaderboard Across All Roles
 export const getTestLeaderboard = async (testId) => {
-  if (!testId) return []
+  if (!isValidUuid(testId)) return []
   
   const { data, error } = await supabase
     .from('results')

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { X, Check, Users, UserCheck, UserX, Save } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
+import { isValidUuid } from '../../utils/uuid'
+import { FALLBACK_STUDENTS } from '../../demo/dashboardMockData'
 
 const LiveAttendanceModal = ({ lecture, onClose }) => {
   const [allStudents, setAllStudents] = useState([])   // everyone in the batch
@@ -14,6 +16,17 @@ const LiveAttendanceModal = ({ lecture, onClose }) => {
   // ── Load data ──────────────────────────────────────────────
   useEffect(() => {
     const load = async () => {
+      if (!isValidUuid(lecture?.id) || !isValidUuid(lecture?.batch_id)) {
+        const sampleStudents = FALLBACK_STUDENTS.slice(0, 12).map((s) => ({
+          id: s.id,
+          name: s.name,
+        }))
+        setAllStudents(sampleStudents)
+        setJoined(new Set(sampleStudents.slice(0, 9).map((s) => s.id)))
+        setActuallyJoined(new Set(sampleStudents.slice(0, 7).map((s) => s.id)))
+        setLoading(false)
+        return
+      }
       try {
         setLoading(true)
 
@@ -98,7 +111,7 @@ const LiveAttendanceModal = ({ lecture, onClose }) => {
 
   // ── Realtime: auto-update when student joins ───────────────
   useEffect(() => {
-    if (!lecture?.id) return
+    if (!isValidUuid(lecture?.id)) return
     const channel = supabase
       .channel(`live-att-${lecture.id}`)
       .on('postgres_changes', {
@@ -165,6 +178,11 @@ const LiveAttendanceModal = ({ lecture, onClose }) => {
 
   // ── Save ───────────────────────────────────────────────────
   const handleSave = async () => {
+    if (!isValidUuid(lecture?.id) || !isValidUuid(lecture?.batch_id)) {
+      toast.success('Sample live attendance saved!')
+      onClose()
+      return
+    }
     setSaving(true)
     try {
       const today = new Date().toISOString().split('T')[0]
@@ -226,7 +244,7 @@ const LiveAttendanceModal = ({ lecture, onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         className="rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
@@ -488,7 +506,7 @@ const LiveAttendanceModal = ({ lecture, onClose }) => {
             </button>
           </div>
         </div>
-      </motion.div>
+      </Motion.div>
     </div>
   )
 }

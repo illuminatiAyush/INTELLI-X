@@ -10,7 +10,8 @@ import jsPDF from 'jspdf'
 import toast from 'react-hot-toast'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton } from '../../components/ui/Skeletons'
-import { FALLBACK_BATCHES, FALLBACK_TESTS, FALLBACK_STUDENT_RESULTS, mergeWithMock } from '../../demo/dashboardMockData'
+import { FALLBACK_BATCHES, FALLBACK_TESTS, FALLBACK_STUDENT_RESULTS, FALLBACK_LEADERBOARD, mergeWithMock } from '../../demo/dashboardMockData'
+import { isValidUuid } from '../../utils/uuid'
 
 const ResultsPage = ({ hideHeader = false }) => {
   const { user, role } = useAuth()
@@ -143,8 +144,15 @@ const ResultsPage = ({ hideHeader = false }) => {
   useEffect(() => {
     if (!selectedBatch) { setTests([]); setResults([]); return }
     const fetchTests = async () => {
+      const matched = FALLBACK_TESTS.filter(t => t.batch_id === selectedBatch)
+      const fallbackPool = matched.length ? matched : FALLBACK_TESTS
+      if (!isValidUuid(selectedBatch)) {
+        setTests(fallbackPool)
+        if (fallbackPool.length > 0) setSelectedTest(fallbackPool[0].id)
+        return
+      }
       const { data } = await supabase.from('tests').select('*').eq('batch_id', selectedBatch).order('date', { ascending: false })
-      const effectiveTests = (data && data.length > 0) ? data : FALLBACK_TESTS
+      const effectiveTests = mergeWithMock(data, fallbackPool, (t) => t.id || t.title, 6)
       setTests(effectiveTests)
       if (effectiveTests.length > 0 && !selectedTest) {
         setSelectedTest(effectiveTests[0].id)
@@ -155,6 +163,20 @@ const ResultsPage = ({ hideHeader = false }) => {
 
   useEffect(() => {
     if (!selectedTest) { setResults([]); return }
+    const mockTitle = FALLBACK_TESTS.find((t) => t.id === selectedTest)?.title || 'Assessment Report'
+    const fallbackResults = FALLBACK_LEADERBOARD.slice(0, 10).map((s, idx) => ({
+      id: `res-f${idx + 1}`,
+      marks: s.totalMarks,
+      rank: s.rank,
+      violation_count: idx === 7 ? 1 : 0,
+      students: { name: s.name },
+      tests: { title: mockTitle, total_marks: s.totalPossible },
+    }))
+    if (!isValidUuid(selectedTest)) {
+      setResults(fallbackResults)
+      setLoading(false)
+      return
+    }
     const fetchResults = async () => {
       setLoading(true)
       try {
@@ -163,17 +185,6 @@ const ResultsPage = ({ hideHeader = false }) => {
           .select('*, students(name), tests(title, total_marks)')
           .eq('test_id', selectedTest)
           .order('rank', { ascending: true, nullsFirst: false })
-        
-        // DEBUG SAFETY
-        if (data && data.length > 0) console.log('Results Sample:', data[0]);
-
-        const fallbackResults = [
-          { id: 'res-f1', marks: 98, rank: 1, violation_count: 0, students: { name: 'Diya Patel' }, tests: { title: 'Complex Numbers & Roots of Unity', total_marks: 100 } },
-          { id: 'res-f2', marks: 94, rank: 2, violation_count: 0, students: { name: 'Aarav Sharma' }, tests: { title: 'Complex Numbers & Roots of Unity', total_marks: 100 } },
-          { id: 'res-f3', marks: 92, rank: 3, violation_count: 0, students: { name: 'Ananya Iyer' }, tests: { title: 'Complex Numbers & Roots of Unity', total_marks: 100 } },
-          { id: 'res-f4', marks: 89, rank: 4, violation_count: 0, students: { name: 'Siddharth Rao' }, tests: { title: 'Complex Numbers & Roots of Unity', total_marks: 100 } },
-          { id: 'res-f5', marks: 86, rank: 5, violation_count: 1, students: { name: 'Rohan Verma' }, tests: { title: 'Complex Numbers & Roots of Unity', total_marks: 100 } },
-        ]
 
         setResults((data && data.length > 0) ? data : fallbackResults)
       } catch (err) {

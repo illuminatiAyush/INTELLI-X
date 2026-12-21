@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { isValidUuid } from '../utils/uuid'
 
 export const getBatches = async () => {
   const { data, error } = await supabase
@@ -10,6 +11,7 @@ export const getBatches = async () => {
 }
 
 export const getBatchById = async (id) => {
+  if (!isValidUuid(id)) return null
   const { data, error } = await supabase
     .from('batches')
     .select('*, teachers(name)')
@@ -113,6 +115,7 @@ export const joinBatch = async (code, studentId, instituteId) => {
 }
 
 export const updateBatch = async (id, updates) => {
+  if (!isValidUuid(id)) return { id, ...updates }
   const { data, error } = await supabase
     .from('batches')
     .update(updates)
@@ -124,6 +127,7 @@ export const updateBatch = async (id, updates) => {
 }
 
 export const deleteBatch = async (id) => {
+  if (!isValidUuid(id)) return
   const { error } = await supabase.from('batches').delete().eq('id', id)
   if (error) throw error
 }

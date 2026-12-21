@@ -12,6 +12,7 @@ import { useAppQuery } from '../../hooks/useAppQuery'
 import { CardSkeleton } from '../../components/ui/Skeletons'
 import toast from 'react-hot-toast'
 import { FALLBACK_BATCHES, FALLBACK_TEACHERS, FALLBACK_STUDENTS, mergeWithMock } from '../../demo/dashboardMockData'
+import { isValidUuid } from '../../utils/uuid'
 
 import StudentsPage from './StudentsPage'
 import TeachersPage from './TeachersPage'
@@ -79,10 +80,12 @@ const BatchList = () => {
       : archivedIds.filter((id) => id !== batch.id)
     setArchivedIds(nextIds)
     localStorage.setItem('ix_archived_batches', JSON.stringify(nextIds))
-    try {
-      await supabase.from('batches').update({ is_archived: nextArchived }).eq('id', batch.id)
-    } catch {
-      // Graceful fallback if is_archived column has not yet been migrated on remote DB
+    if (isValidUuid(batch.id)) {
+      try {
+        await supabase.from('batches').update({ is_archived: nextArchived }).eq('id', batch.id)
+      } catch {
+        // Graceful fallback if is_archived column has not yet been migrated on remote DB
+      }
     }
     toast.success(nextArchived ? `Batch "${batch.name}" archived` : `Batch "${batch.name}" restored`)
     fetchData()
@@ -119,7 +122,7 @@ const BatchList = () => {
         name: form.name.trim(),
         subject: form.subject.trim() || null,
       }
-      if (form.teacher_id) payload.teacher_id = form.teacher_id
+      if (isValidUuid(form.teacher_id)) payload.teacher_id = form.teacher_id
 
       // invite_expiry — only add if column exists
       if (form.invite_expiry_days) {
@@ -132,6 +135,11 @@ const BatchList = () => {
         payload.max_uses = parseInt(form.max_uses)
       }
       if (editing) {
+        if (!isValidUuid(editing.id)) {
+          toast.success('Sample batch updated!')
+          setModalOpen(false)
+          return
+        }
         await updateBatch(editing.id, payload)
         toast.success('Batch updated successfully')
       } else {
@@ -169,16 +177,18 @@ const BatchList = () => {
     setStudentsModalOpen(true)
     setSelectedStudent(null)
     
-    // Optimized single-shot query batch fetch for drilldown
+    // Optimized single-shot query batch fetch for drilldown (skip DB if sample batch ID)
     const [
       { data: studentData },
       { data: attendanceData },
       { data: resultsData }
-    ] = await Promise.all([
-      supabase.from('batch_students').select('students(id, name, email)').eq('batch_id', batch.id),
-      supabase.from('attendance').select('student_id, status').eq('batch_id', batch.id),
-      supabase.from('results').select('student_id, marks, created_at, tests!inner(batch_id, total_marks)').eq('tests.batch_id', batch.id)
-    ])
+    ] = isValidUuid(batch.id)
+      ? await Promise.all([
+          supabase.from('batch_students').select('students(id, name, email)').eq('batch_id', batch.id),
+          supabase.from('attendance').select('student_id, status').eq('batch_id', batch.id),
+          supabase.from('results').select('student_id, marks, created_at, tests!inner(batch_id, total_marks)').eq('tests.batch_id', batch.id)
+        ])
+      : [{ data: [] }, { data: [] }, { data: [] }]
 
     const studentList = (studentData || [])
       .map(row => row.students)

@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { CardSkeleton } from '../../components/ui/Skeletons'
 import { FALLBACK_BATCHES, FALLBACK_TESTS, FALLBACK_LEADERBOARD, mergeWithMock } from '../../demo/dashboardMockData'
+import { isValidUuid } from '../../utils/uuid'
 
 const LeaderboardPage = ({ hideHeader = false }) => {
   const { user, role } = useAuth()
@@ -51,6 +52,14 @@ const LeaderboardPage = ({ hideHeader = false }) => {
   useEffect(() => {
     const fetchTests = async () => {
       if (!selectedBatch) return
+      const fallbackTests = FALLBACK_TESTS.map(t => ({ id: t.id, title: t.title }))
+      if (!isValidUuid(selectedBatch)) {
+        const matched = FALLBACK_TESTS.filter(t => t.batch_id === selectedBatch)
+        const list = (matched.length ? matched : FALLBACK_TESTS).map(t => ({ id: t.id, title: t.title }))
+        setTests(list)
+        if (list.length > 0) setSelectedTest(list[0].id)
+        return
+      }
       try {
         const { data } = await supabase
           .from('tests')
@@ -58,15 +67,13 @@ const LeaderboardPage = ({ hideHeader = false }) => {
           .eq('batch_id', selectedBatch)
           .eq('status', 'published')
           .order('date', { ascending: false })
-        
-        const fallbackTests = FALLBACK_TESTS.map(t => ({ id: t.id, title: t.title }))
+
         const effectiveTests = mergeWithMock(data, fallbackTests, (t) => t.id || t.title, 8)
         setTests(effectiveTests)
         if (effectiveTests?.length > 0) setSelectedTest(effectiveTests[0].id)
         else setSelectedTest('')
       } catch (err) {
         console.error('Error fetching tests:', err)
-        const fallbackTests = FALLBACK_TESTS.map(t => ({ id: t.id, title: t.title }))
         setTests(fallbackTests)
         if (fallbackTests.length > 0) setSelectedTest(fallbackTests[0].id)
       }
@@ -75,7 +82,7 @@ const LeaderboardPage = ({ hideHeader = false }) => {
   }, [selectedBatch])
 
   const fetchLeaderboard = async () => {
-    if (!selectedTest) {
+    if (!isValidUuid(selectedTest)) {
       setLeaderboard(FALLBACK_LEADERBOARD)
       return
     }

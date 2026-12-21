@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { isValidUuid } from '../utils/uuid'
 
 const studentIdCache = new Map()
 
@@ -7,7 +8,7 @@ const studentIdCache = new Map()
  * Uses in-memory caching to optimize performance.
  */
 export const getStudentIdByProfile = async (profileId) => {
-  if (!profileId) return null
+  if (!isValidUuid(profileId)) return null
   if (studentIdCache.has(profileId)) return studentIdCache.get(profileId)
 
   const { data, error } = await supabase
@@ -33,6 +34,7 @@ export const getStudents = async () => {
 }
 
 export const getStudentsByBatch = async (batchId) => {
+  if (!isValidUuid(batchId)) return []
   const { data, error } = await supabase
     .from('batch_students')
     .select('students(*)')
@@ -75,6 +77,7 @@ export const createStudent = async (student) => {
 }
 
 export const updateStudent = async (id, updates) => {
+  if (!isValidUuid(id)) return { id, ...updates }
   const { data, error } = await supabase
     .from('students')
     .update(updates)
@@ -86,6 +89,7 @@ export const updateStudent = async (id, updates) => {
 }
 
 export const deleteStudent = async (id) => {
+  if (!isValidUuid(id)) return
   try {
     console.log('StudentService: Starting deleteStudent for id:', id)
     

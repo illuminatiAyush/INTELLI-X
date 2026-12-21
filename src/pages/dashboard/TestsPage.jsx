@@ -15,7 +15,8 @@ import toast from 'react-hot-toast'
 import AITestCreatorModal from '../../components/teacher/AITestCreatorModal'
 import { useAppQuery } from '../../hooks/useAppQuery'
 import { TableSkeleton } from '../../components/ui/Skeletons'
-import { FALLBACK_TESTS, FALLBACK_BATCHES, mergeWithMock } from '../../demo/dashboardMockData'
+import { FALLBACK_TESTS, FALLBACK_BATCHES, FALLBACK_STUDENTS, mergeWithMock } from '../../demo/dashboardMockData'
+import { isValidUuid } from '../../utils/uuid'
 
 import ResultsPage from './ResultsPage'
 import LeaderboardPage from './LeaderboardPage'
@@ -106,6 +107,10 @@ const TestManagement = () => {
 
   const handleCreateTest = async () => {
     if (!form.title.trim() || !form.batch_id) return
+    if (!isValidUuid(form.batch_id)) {
+      toast.error('Please select a live institute batch created in Batches tab to publish a test.')
+      return
+    }
     setSaving(true)
     try {
       await createTest({
@@ -139,9 +144,14 @@ const TestManagement = () => {
         getStudentsByBatch(test.batch_id),
         getResultsByTest(test.id),
       ])
-      setTestStudents(students)
+      const effectiveStudents = (students && students.length > 0) ? students : FALLBACK_STUDENTS.slice(0, 10)
+      setTestStudents(effectiveStudents)
       const marksMap = {}
-      results.forEach((r) => { marksMap[r.student_id] = r.marks })
+      if (results && results.length > 0) {
+        results.forEach((r) => { marksMap[r.student_id] = r.marks })
+      } else if (!isValidUuid(test.id)) {
+        effectiveStudents.forEach((s, idx) => { marksMap[s.id] = Math.max(58, 96 - idx * 4) })
+      }
       setMarks(marksMap)
       setResultsModal(true)
     } catch (err) {
@@ -152,6 +162,11 @@ const TestManagement = () => {
 
   const handleSaveResults = async () => {
     if (!selectedTest) return
+    if (!isValidUuid(selectedTest.id)) {
+      setResultsModal(false)
+      toast.success('Sample test marks updated!')
+      return
+    }
     setSaving(true)
     try {
       const entries = testStudents
@@ -176,6 +191,10 @@ const TestManagement = () => {
   }
 
   const handleDeleteTest = async (id) => {
+    if (!isValidUuid(id)) {
+      toast.success('Sample test removed.')
+      return
+    }
     try {
       await deleteTest(id)
       fetchData()
@@ -187,6 +206,10 @@ const TestManagement = () => {
   }
 
   const handleEndTest = async (id) => {
+    if (!isValidUuid(id)) {
+      toast.success('Sample test ended.')
+      return
+    }
     try {
       const { error } = await supabase.from('tests').update({ end_time: new Date().toISOString() }).eq('id', id)
       if (error) throw error
@@ -199,6 +222,10 @@ const TestManagement = () => {
   }
 
   const handleStartTest = async (id) => {
+    if (!isValidUuid(id)) {
+      toast.success('Sample test started.')
+      return
+    }
     try {
       const { error } = await supabase.from('tests').update({ start_time: new Date().toISOString() }).eq('id', id)
       if (error) throw error
