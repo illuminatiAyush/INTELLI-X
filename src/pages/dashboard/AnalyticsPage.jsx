@@ -344,7 +344,10 @@ const AnalyticsPage = () => {
   if (role === 'student') {
     return (
       <div className="space-y-8">
-        <div>
+        <div className="flex items-center gap-3">
+          <span className="p-2 rounded-xl bg-lime-500/15 text-lime-600 dark:text-lime-400 border border-lime-500/25">
+            <BarChart3 className="w-5 h-5" />
+          </span>
           <Motion.h1
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
@@ -356,10 +359,10 @@ const AnalyticsPage = () => {
 
         {/* Overview Stats for Student */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatsCard title="Attendance Rate" value={`${overallStats.avgAttendance}%`} icon={ClipboardCheck} color={parseFloat(overallStats.avgAttendance) >= 75 ? 'green' : 'amber'} />
-          <StatsCard title="Average Score" value={`${overallStats.avgScore}%`} icon={TrendingUp} color="blue" />
-          <StatsCard title="Tests Completed" value={overallStats.totalTests} icon={BarChart3} color="purple" />
-          <StatsCard title="Batch Rank" value={overallStats.rank === '-' ? '-' : `#${overallStats.rank}`} icon={Trophy} color="amber" />
+          <StatsCard title="Attendance Rate" value={`${overallStats.avgAttendance}%`} icon={ClipboardCheck} color="lime" />
+          <StatsCard title="Average Score" value={`${overallStats.avgScore}%`} icon={TrendingUp} color="mono" />
+          <StatsCard title="Tests Completed" value={overallStats.totalTests} icon={BarChart3} color="mono" />
+          <StatsCard title="Batch Rank" value={overallStats.rank === '-' ? '-' : `#${overallStats.rank}`} icon={Trophy} color="lime" />
         </div>
 
         {/* Performance Charts and Strengths/Weaknesses */}
@@ -467,7 +470,10 @@ const AnalyticsPage = () => {
 
   return (
     <div className="space-y-8">
-      <div>
+      <div className="flex items-center gap-3">
+        <span className="p-2 rounded-xl bg-lime-500/15 text-lime-600 dark:text-lime-400 border border-lime-500/25">
+          <BarChart3 className="w-5 h-5" />
+        </span>
         <Motion.h1
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
@@ -479,10 +485,10 @@ const AnalyticsPage = () => {
 
       {/* Overview Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatsCard title="Total Students" value={overallStats.totalStudents} icon={Users} color="blue" />
-        <StatsCard title="Avg Attendance" value={`${overallStats.avgAttendance}%`} icon={ClipboardCheck} color="emerald" />
-        <StatsCard title="Tests Conducted" value={overallStats.totalTests} icon={BarChart3} color="purple" />
-        <StatsCard title="Avg Score" value={`${overallStats.avgScore}%`} icon={TrendingUp} color="amber" />
+        <StatsCard title="Total Students" value={overallStats.totalStudents} icon={Users} color="mono" />
+        <StatsCard title="Avg Attendance" value={`${overallStats.avgAttendance}%`} icon={ClipboardCheck} color="lime" />
+        <StatsCard title="Tests Conducted" value={overallStats.totalTests} icon={BarChart3} color="mono" />
+        <StatsCard title="Avg Score" value={`${overallStats.avgScore}%`} icon={TrendingUp} color="lime" />
       </div>
 
       {/* Batch Performance */}
@@ -546,7 +552,7 @@ const AnalyticsPage = () => {
           className="dashboard-card p-6"
         >
           <div className="flex items-center gap-2 mb-6">
-            <div className="p-2 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <div className="p-2 rounded-lg bg-lime-500/15 text-lime-600 dark:text-lime-400 border border-lime-500/25">
               <Trophy className="w-5 h-5" />
             </div>
             <h2 className="text-xl font-bold text-dashboard-text">Top Performers</h2>
@@ -554,13 +560,13 @@ const AnalyticsPage = () => {
           {topStudents.length === 0 ? (
             <p className="text-dashboard-text-secondary text-sm py-4 text-center">No results data yet</p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {topStudents.map((s, i) => (
-                <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-dashboard-border bg-dashboard-border-light/40">
+                <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-dashboard-border bg-dashboard-bg/60 dark:bg-dashboard-border-light/35 hover:border-[var(--dashboard-border-hover,#94a3b8)] transition-colors">
                   <div className="flex items-center gap-3">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${
                       i === 0 ? 'bg-lime-500 text-white dark:bg-lime-400 dark:text-zinc-950' :
-                      'bg-dashboard-border-light text-dashboard-text'
+                      'bg-dashboard-border-light text-dashboard-text border border-dashboard-border'
                     }`}>
                       #{i + 1}
                     </div>
@@ -569,7 +575,7 @@ const AnalyticsPage = () => {
                       <p className="text-xs text-dashboard-text-secondary">{s.testsAttempted} tests</p>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{s.percentage}%</span>
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-lime-500/15 text-lime-700 dark:text-lime-400 border border-lime-500/25">{s.percentage}%</span>
                 </div>
               ))}
             </div>
@@ -585,22 +591,22 @@ const AnalyticsPage = () => {
           className="dashboard-card p-6"
         >
           <div className="flex items-center gap-2 mb-6">
-            <div className="p-2 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400">
-              <AlertTriangle className="w-5 h-5" />
+            <div className="p-2 rounded-lg bg-dashboard-border-light text-dashboard-text border border-dashboard-border">
+              <AlertTriangle className="w-5 h-5 text-rose-500" />
             </div>
             <h2 className="text-xl font-bold text-dashboard-text">Needs Attention</h2>
           </div>
           {weakStudents.length === 0 ? (
             <p className="text-dashboard-text-secondary text-sm py-4 text-center">No flagged students</p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {weakStudents.map(s => (
-                <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-rose-500/20 bg-rose-500/5">
+                <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-dashboard-border bg-dashboard-bg/60 dark:bg-dashboard-border-light/35 hover:border-[var(--dashboard-border-hover,#94a3b8)] transition-colors">
                   <div>
                     <p className="text-sm font-semibold text-dashboard-text">{s.name}</p>
                     <p className="text-xs text-dashboard-text-secondary">{s.testsAttempted} tests attempted</p>
                   </div>
-                  <span className="text-sm font-bold text-rose-600 dark:text-rose-400">{s.percentage}%</span>
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">{s.percentage}%</span>
                 </div>
               ))}
             </div>

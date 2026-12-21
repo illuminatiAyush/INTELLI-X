@@ -2,6 +2,20 @@ import { motion as Motion } from 'framer-motion'
 
 /* color → tailwind classes map with rich, refined background tints that pop in both light and dark modes */
 const colorMap = {
+  lime: {
+    bg: 'bg-dashboard-card',
+    border: 'border-dashboard-border',
+    icon: 'bg-lime-500/15 text-lime-700 dark:text-lime-400 border border-lime-500/25',
+    glow: 'from-lime-500/5 to-transparent',
+    accentText: 'text-dashboard-text-secondary'
+  },
+  mono: {
+    bg: 'bg-dashboard-card',
+    border: 'border-dashboard-border',
+    icon: 'bg-dashboard-border-light text-dashboard-text border border-dashboard-border',
+    glow: 'from-transparent to-transparent',
+    accentText: 'text-dashboard-text-secondary'
+  },
   blue: {
     bg: 'bg-white dark:bg-blue-950/30',
     border: 'border-blue-300/90 dark:border-blue-800/40',
@@ -103,7 +117,7 @@ const StatsCard = ({ title, value, icon: Icon, trend, color = 'blue' }) => {
 
       {/* Value */}
       <div className="mt-3 relative z-10">
-        <p className="text-2xl lg:text-3xl font-black tracking-tight text-gray-900 dark:text-white leading-none tabular-nums">
+        <p className="text-2xl lg:text-3xl font-black tracking-tight text-dashboard-text leading-none tabular-nums">
           {value}
         </p>
 
@@ -118,7 +132,7 @@ const StatsCard = ({ title, value, icon: Icon, trend, color = 'blue' }) => {
             >
               {trend > 0 ? '↑' : '↓'} {Math.abs(isNaN(trend) ? 0 : trend)}%
             </span>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-dashboard-text-secondary">
               vs last week
             </span>
           </div>

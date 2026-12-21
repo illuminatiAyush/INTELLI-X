@@ -1,39 +1,37 @@
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { ArrowUp, ArrowDown } from 'lucide-react'
 
 const SubjectCard = ({ label, subject, isStrength }) => {
   const accent = isStrength
-    ? { 
-        text: 'text-emerald-500', 
-        bg: 'bg-emerald-500', 
-        barBg: 'bg-emerald-500/20', 
-        iconBg: 'bg-emerald-500/10',
-        card: 'border-emerald-200/60 dark:border-emerald-900/40 bg-gradient-to-br from-white via-white to-emerald-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/20 hover:border-emerald-300 dark:hover:border-emerald-700'
+    ? {
+        text: 'text-lime-700 dark:text-lime-400',
+        bg: 'bg-lime-600 dark:bg-lime-400',
+        barBg: 'bg-dashboard-border-light',
+        iconBg: 'bg-lime-500/15 border border-lime-500/25',
       }
-    : { 
-        text: 'text-amber-500', 
-        bg: 'bg-amber-500', 
-        barBg: 'bg-amber-500/20', 
-        iconBg: 'bg-amber-500/10',
-        card: 'border-amber-200/60 dark:border-amber-900/40 bg-gradient-to-br from-white via-white to-amber-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-amber-950/20 hover:border-amber-300 dark:hover:border-amber-700'
+    : {
+        text: 'text-amber-600 dark:text-amber-400',
+        bg: 'bg-amber-500',
+        barBg: 'bg-dashboard-border-light',
+        iconBg: 'bg-amber-500/15 border border-amber-500/25',
       }
   const Icon = isStrength ? ArrowUp : ArrowDown
 
   return (
-    <div className={`rounded-2xl border p-6 transition-all shadow-xs ${accent.card}`}>
+    <div className="dashboard-card transition-all">
       <div className="flex items-center gap-2 mb-4">
         <div className={`p-2 rounded-lg ${accent.iconBg} ${accent.text}`}>
           <Icon className="w-4 h-4" />
         </div>
-        <span className="text-xs font-semibold uppercase tracking-wider text-gray-600">{label}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-dashboard-text-secondary">{label}</span>
       </div>
 
-      <p className="text-xl font-bold text-gray-900 mb-1">{subject.name}</p>
+      <p className="text-xl font-bold text-dashboard-text mb-1">{subject.name}</p>
       <p className={`text-sm font-semibold ${accent.text} mb-3`}>{subject.avg}%</p>
 
       {/* Progress bar */}
       <div className={`w-full h-2 rounded-full ${accent.barBg}`}>
-        <motion.div
+        <Motion.div
           initial={{ width: 0 }}
           animate={{ width: `${subject.avg}%` }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
@@ -65,12 +63,12 @@ const StrengthWeak = ({ subjects, loading }) => {
 
   if (!subjects || (!subjects.strong && !subjects.weak)) {
     return (
-      <div className="rounded-2xl border border-teal-200/60 dark:border-teal-900/40 bg-gradient-to-br from-white via-white to-teal-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-teal-950/20 p-8 text-center shadow-xs">
-        <div className="w-12 h-12 rounded-2xl bg-teal-500/10 text-teal-500 flex items-center justify-center mx-auto mb-4 border border-teal-500/20">
+      <div className="dashboard-card p-8 text-center">
+        <div className="w-12 h-12 rounded-2xl bg-lime-500/15 text-lime-600 dark:text-lime-400 flex items-center justify-center mx-auto mb-4 border border-lime-500/25">
           <ArrowUp className="w-6 h-6" />
         </div>
-        <h3 className="text-sm font-bold text-gray-900 mb-1">No Subject Insights Yet</h3>
-        <p className="text-gray-600 text-xs font-medium max-w-[220px] mx-auto leading-relaxed">
+        <h3 className="text-sm font-bold text-dashboard-text mb-1">No Subject Insights Yet</h3>
+        <p className="text-dashboard-text-secondary text-xs font-medium max-w-[220px] mx-auto leading-relaxed">
           Complete your first few tests to see which subjects are your strengths and which need more focus.
         </p>
       </div>
@@ -78,7 +76,7 @@ const StrengthWeak = ({ subjects, loading }) => {
   }
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.15 }}
@@ -87,21 +85,21 @@ const StrengthWeak = ({ subjects, loading }) => {
       {subjects.strong ? (
         <SubjectCard label="Strongest Subject" subject={subjects.strong} isStrength />
       ) : (
-        <div className="rounded-2xl border border-emerald-200/50 dark:border-emerald-900/30 bg-emerald-50/30 dark:bg-emerald-950/20 p-6 opacity-60">
-          <p className="text-xs font-semibold text-gray-600 uppercase">Strongest Subject</p>
-          <p className="text-sm font-medium text-gray-900 mt-2">Insufficient data</p>
+        <div className="dashboard-card opacity-60">
+          <p className="text-xs font-semibold text-dashboard-text-secondary uppercase">Strongest Subject</p>
+          <p className="text-sm font-medium text-dashboard-text mt-2">Insufficient data</p>
         </div>
       )}
       
       {subjects.weak ? (
         <SubjectCard label="Weakest Subject" subject={subjects.weak} isStrength={false} />
       ) : (
-        <div className="rounded-2xl border border-amber-200/50 dark:border-amber-900/30 bg-amber-50/30 dark:bg-amber-950/20 p-6 opacity-60">
-          <p className="text-xs font-semibold text-gray-600 uppercase">Weakest Subject</p>
-          <p className="text-sm font-medium text-gray-900 mt-2">Insufficient data</p>
+        <div className="dashboard-card opacity-60">
+          <p className="text-xs font-semibold text-dashboard-text-secondary uppercase">Weakest Subject</p>
+          <p className="text-sm font-medium text-dashboard-text mt-2">Insufficient data</p>
         </div>
       )}
-    </motion.div>
+    </Motion.div>
   )
 }
 

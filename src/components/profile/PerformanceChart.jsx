@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { Line } from 'react-chartjs-2'
 import {
   Chart as ChartJS,
@@ -16,7 +16,7 @@ import { TrendingUp } from 'lucide-react'
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 
 const Skeleton = () => (
-  <div className="rounded-2xl border border-indigo-200/60 dark:border-indigo-900/40 bg-gradient-to-br from-white via-white to-indigo-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-indigo-950/20 p-6 animate-pulse">
+  <div className="dashboard-card animate-pulse">
     <div className="h-5 w-48 rounded bg-[var(--border-subtle)] mb-6" />
     <div className="h-52 w-full rounded-xl bg-[var(--border-subtle)]" />
   </div>
@@ -31,18 +31,18 @@ const PerformanceChart = ({ testScores, loading }) => {
         {
           label: 'Score',
           data: testScores.scores,
-          borderColor: '#ffffff',
+          borderColor: '#65a30d',
           backgroundColor: (ctx) => {
             const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, ctx.chart.height)
-            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.15)')
-            gradient.addColorStop(1, 'rgba(255, 255, 255, 0.0)')
+            gradient.addColorStop(0, 'rgba(132, 204, 22, 0.22)')
+            gradient.addColorStop(1, 'rgba(132, 204, 22, 0.0)')
             return gradient
           },
-          borderWidth: 3,
-          pointBackgroundColor: '#ffffff',
-          pointBorderColor: '#0a0a0a',
+          borderWidth: 2.5,
+          pointBackgroundColor: '#84cc16',
+          pointBorderColor: '#ffffff',
           pointBorderWidth: 2,
-          pointRadius: 5,
+          pointRadius: 4.5,
           pointHoverRadius: 7,
           tension: 0.4,
           fill: true,
@@ -97,30 +97,30 @@ const PerformanceChart = ({ testScores, loading }) => {
   if (loading) return <Skeleton />
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 }}
-      className="rounded-2xl border border-indigo-200/60 dark:border-indigo-900/40 bg-gradient-to-br from-white via-white to-indigo-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-indigo-950/20 p-6 shadow-xs"
+      className="dashboard-card"
     >
       <div className="flex items-center gap-2 mb-6">
-        <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+        <div className="p-2 rounded-lg bg-lime-500/15 text-lime-600 dark:text-lime-400 border border-lime-500/25">
           <TrendingUp className="w-5 h-5" />
         </div>
-        <h3 className="text-lg font-bold text-gray-900">Performance Trend</h3>
+        <h3 className="text-lg font-bold text-dashboard-text">Performance Trend</h3>
       </div>
       <div className="h-56 relative">
         {chartData ? (
           <Line data={chartData} options={options} />
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 border border-dashed border-gray-200 rounded-xl">
-             <TrendingUp className="w-8 h-8 text-gray-600 mb-3 opacity-30" />
-             <p className="text-sm font-bold text-gray-900">Score Trend Pending</p>
-             <p className="text-gray-600 text-[10px] uppercase tracking-widest font-bold mt-1">First test results will appear here</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 border border-dashed border-dashboard-border rounded-xl">
+             <TrendingUp className="w-8 h-8 text-dashboard-text-muted mb-3 opacity-40" />
+             <p className="text-sm font-bold text-dashboard-text">Score Trend Pending</p>
+             <p className="text-dashboard-text-muted text-[10px] uppercase tracking-widest font-bold mt-1">First test results will appear here</p>
           </div>
         )}
       </div>
-    </motion.div>
+    </Motion.div>
   )
 }
 
